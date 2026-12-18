@@ -1,0 +1,7 @@
+// T5: Limits & warnings on scalar and array
+float food = 12000;
+limit food = 10000;
+warn food;
+float utilities[2] = {3000, 4500};
+limit utilities = 6000;
+warn utilities;

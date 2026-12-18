@@ -1,0 +1,207 @@
+package mizan.parser;
+
+import java.util.ArrayList;
+import java.util.List;
+import java_cup.runtime.Symbol;
+import mizan.ast.*;
+import mizan.diagnostics.ErrorList;
+
+parser code {:
+    private ErrorList errorList = new ErrorList();
+    private ProgramNode astRoot;
+
+    public void setErrorList(ErrorList errorList) {
+        this.errorList = errorList;
+    }
+
+    public ProgramNode getAstRoot() {
+        return astRoot;
+    }
+
+    private NumberLiteralNode makeNumber(String raw, int line, int col) {
+        boolean isFloat = raw.contains(".");
+        double val = Double.parseDouble(raw);
+        return new NumberLiteralNode(raw, val, isFloat, line, col);
+    }
+
+    private PercentLiteralNode makePercent(String raw, int line, int col) {
+        String stripped = raw.endsWith("%") ? raw.substring(0, raw.length() - 1) : raw;
+        double val = Double.parseDouble(stripped) / 100.0;
+        return new PercentLiteralNode(raw, val, line, col);
+    }
+
+    private String tokenName(int symId) {
+        try {
+            return sym.terminalNames[symId];
+        } catch (Exception ex) {
+            return "TOKEN(" + symId + ")";
+        }
+    }
+
+    @Override
+    public void syntax_error(Symbol cur_token) {
+        int line = (cur_token != null && cur_token.left > 0) ? cur_token.left : 1;
+        int col = (cur_token != null && cur_token.right > 0) ? cur_token.right : 1;
+        String found = (cur_token == null || cur_token.sym == sym.EOF)
+                ? "end of file"
+                : "'" + (cur_token.value != null ? cur_token.value : tokenName(cur_token.sym)) + "'";
+        errorList.addSyntax(line, col, "SYNTAX_ERROR",
+                "Unexpected token " + found + " (expected valid Mizan statement/expression or ';')");
+    }
+
+    @Override
+    public void unrecovered_syntax_error(Symbol cur_token) {
+        int line = (cur_token != null && cur_token.left > 0) ? cur_token.left : 1;
+        int col = (cur_token != null && cur_token.right > 0) ? cur_token.right : 1;
+        String found = (cur_token == null || cur_token.sym == sym.EOF)
+                ? "end of file"
+                : "'" + (cur_token.value != null ? cur_token.value : tokenName(cur_token.sym)) + "'";
+        errorList.addSyntax(line, col, "UNRECOVERED_SYNTAX",
+                "Unable to recover from syntax error near " + found);
+    }
+:};
+
+/* Terminals */
+terminal INT, FLOAT, FUNC, LIMIT, WARN, TOTAL;
+terminal PLUS, MINUS, MULT, DIV, ASSIGN;
+terminal SEMICOLON, COMMA, LPAREN, RPAREN, LBRACKET, RBRACKET, LBRACE, RBRACE;
+terminal String ID, NUMBER, PERCENT_LIT;
+
+/* Non-terminals */
+non terminal ProgramNode program;
+non terminal List<StmtNode> item_list;
+non terminal StmtNode item;
+non terminal DataType vtype;
+non terminal List<String> param_list;
+non terminal List<ExprNode> expr_list;
+non terminal ExprNode expr;
+
+/* Operator precedence and associativity (matches Figure 3) */
+precedence left PLUS, MINUS;
+precedence left MULT, DIV;
+
+/* Start symbol */
+start with program;
+
+program ::= item_list:items
+            {:
+                int line = items.isEmpty() ? 1 : items.get(0).getLine();
+                int col = items.isEmpty() ? 1 : items.get(0).getColumn();
+                ProgramNode root = new ProgramNode(items, line, col);
+                parser.astRoot = root;
+                RESULT = root;
+            :}
+          ;
+
+item_list ::= item_list:list item:it
+              {:
+                  if (it != null) {
+                      list.add(it);
+                  }
+                  RESULT = list;
+              :}
+            | item:it
+              {:
+                  List<StmtNode> list = new ArrayList<>();
+                  if (it != null) {
+                      list.add(it);
+                  }
+                  RESULT = list;
+              :}
+            ;
+
+item ::= vtype:t ID:name ASSIGN expr:e SEMICOLON
+         {:
+             RESULT = new VarDeclNode(t, name, e, tleft, tright);
+         :}
+       | vtype:t ID:name LBRACKET NUMBER:size RBRACKET SEMICOLON
+         {:
+             NumberLiteralNode sizeNode = parser.makeNumber(size, sizeleft, sizeright);
+             RESULT = new ArrayNode(t, name, sizeNode, null, tleft, tright);
+         :}
+       | vtype:t ID:name LBRACKET NUMBER:size RBRACKET ASSIGN LBRACE expr_list:inits RBRACE SEMICOLON
+         {:
+             NumberLiteralNode sizeNode = parser.makeNumber(size, sizeleft, sizeright);
+             RESULT = new ArrayNode(t, name, sizeNode, inits, tleft, tright);
+         :}
+       | ID:name LBRACKET NUMBER:idx RBRACKET ASSIGN expr:e SEMICOLON
+         {:
+             NumberLiteralNode idxNode = parser.makeNumber(idx, idxleft, idxright);
+             RESULT = new ArrayAssignNode(name, idxNode, e, nameleft, nameright);
+         :}
+       | FUNC:f ID:name LPAREN param_list:params RPAREN ASSIGN expr:body SEMICOLON
+         {:
+             RESULT = new FuncDefNode(name, params, body, fleft, fright);
+         :}
+       | LIMIT:l ID:name ASSIGN NUMBER:val SEMICOLON
+         {:
+             NumberLiteralNode maxNode = parser.makeNumber(val, valleft, valright);
+             RESULT = new LimitNode(name, maxNode, lleft, lright);
+         :}
+       | WARN:w ID:name SEMICOLON
+         {:
+             RESULT = new WarnNode(name, wleft, wright);
+         :}
+       | error SEMICOLON
+         {:
+             /* Error recovery: resynchronize at next semicolon */
+             RESULT = null;
+         :}
+       ;
+
+vtype ::= INT    {: RESULT = DataType.INT; :}
+        | FLOAT  {: RESULT = DataType.FLOAT; :}
+        ;
+
+param_list ::= param_list:list COMMA ID:id
+               {:
+                   list.add(id);
+                   RESULT = list;
+               :}
+             | ID:id
+               {:
+                   List<String> list = new ArrayList<>();
+                   list.add(id);
+                   RESULT = list;
+               :}
+             ;
+
+expr_list ::= expr_list:list COMMA expr:e
+              {:
+                  list.add(e);
+                  RESULT = list;
+              :}
+            | expr:e
+              {:
+                  List<ExprNode> list = new ArrayList<>();
+                  list.add(e);
+                  RESULT = list;
+              :}
+            ;
+
+expr ::= expr:l PLUS:op expr:r
+         {: RESULT = new BinaryExprNode("+", l, r, opleft, opright); :}
+       | expr:l MINUS:op expr:r
+         {: RESULT = new BinaryExprNode("-", l, r, opleft, opright); :}
+       | expr:l MULT:op expr:r
+         {: RESULT = new BinaryExprNode("*", l, r, opleft, opright); :}
+       | expr:l DIV:op expr:r
+         {: RESULT = new BinaryExprNode("/", l, r, opleft, opright); :}
+       | LPAREN expr:e RPAREN
+         {: RESULT = e; :}
+       | ID:name LPAREN expr_list:args RPAREN
+         {: RESULT = new FuncCallNode(name, args, nameleft, nameright); :}
+       | ID:name LBRACKET NUMBER:idx RBRACKET
+         {:
+             NumberLiteralNode idxNode = parser.makeNumber(idx, idxleft, idxright);
+             RESULT = new ArrayAccessNode(name, idxNode, nameleft, nameright);
+         :}
+       | TOTAL:t LPAREN ID:arr RPAREN
+         {: RESULT = new TotalCallNode(arr, tleft, tright); :}
+       | ID:name
+         {: RESULT = new VarRefNode(name, nameleft, nameright); :}
+       | NUMBER:val
+         {: RESULT = parser.makeNumber(val, valleft, valright); :}
+       | PERCENT_LIT:pct
+         {: RESULT = parser.makePercent(pct, pctleft, pctright); :}
+       ;

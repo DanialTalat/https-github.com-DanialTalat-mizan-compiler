@@ -1,0 +1,4 @@
+// T3 (valid): Percent literal converts to float 0.15
+float income = 80000;
+float tax = income * 15%;
+float savingRate = 12.5%;

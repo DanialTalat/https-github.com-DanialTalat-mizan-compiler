@@ -1,0 +1,4 @@
+// T6: Semantic errors (float->int, undeclared var, division by zero)
+int whole = 10.5;
+float x = missingVar + 5;
+float badDiv = 100 / (5 - 5);

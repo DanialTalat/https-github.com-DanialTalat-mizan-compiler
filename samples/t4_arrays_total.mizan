@@ -1,0 +1,6 @@
+// T4: Array initializer, element update, total()
+float bills[4] = {12000, 3500, 2200, 1800};
+bills[2] = 2500;
+float totalBills = total(bills);
+limit bills = 18000;
+warn bills;

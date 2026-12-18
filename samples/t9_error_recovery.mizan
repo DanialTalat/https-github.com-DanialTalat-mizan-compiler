@@ -1,0 +1,6 @@
+// T9: Illegal characters & missing semicolons with parser recovery
+float income = 80000
+float bad = @100;
+float rent = 25000;
+float broken = + + ;
+float food = 12000;

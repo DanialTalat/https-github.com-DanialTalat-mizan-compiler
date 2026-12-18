@@ -1,0 +1,3 @@
+// T4 (error): Out-of-bounds array index
+float expenses[3] = {1000, 2000, 3000};
+expenses[5] = 4000;

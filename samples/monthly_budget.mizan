@@ -1,0 +1,14 @@
+// Monthly budget written in Mizan
+func remainder(inc, exp) = inc - exp;
+
+float income = 80000;
+float rent = 25000;
+float food = 12000;
+float tax = income * 15%;
+float groceries[3] = {4000, 4500, 5200};
+groceries[0] = 4100;
+float groceryTotal = total(groceries);
+float expenses = rent + food + groceryTotal;
+float savings = remainder(income, expenses);
+limit food = 10000;
+warn food;

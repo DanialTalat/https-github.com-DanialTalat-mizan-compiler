@@ -1,0 +1,3 @@
+// T3 (invalid): Malformed percent literal with whitespace before '%'
+float income = 80000;
+float badTax = income * 15 %;

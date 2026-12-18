@@ -1,0 +1,7 @@
+// T2: Inline functions, nested calls & complex arguments
+func addTax(x, rate) = x + x * rate;
+func netAfterFee(val, fee, rate) = addTax(val, rate) - fee;
+
+float base = 50000;
+float extra = 5000;
+float finalAmount = netAfterFee(base + extra, 1200, 10%);

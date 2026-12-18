@@ -1,0 +1,10 @@
+// T7: Constant folding, algebraic identities, dead store, temp copy propagation
+float bonus = 100 * 15%;
+float base = 50000;
+float tA = base * 1;
+float tB = tA + 0;
+float tC = tB - 0;
+float tD = tC / 1;
+float items[2] = {100, 200};
+items[0] = 999;
+float totalItems = total(items);
