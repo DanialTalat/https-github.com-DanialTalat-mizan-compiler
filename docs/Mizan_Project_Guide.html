@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Mizan Compiler — Complete Project Guide (CSC441)</title>
+<style>
+  @page {
+    size: A4;
+    margin: 8mm 10mm 8mm 10mm;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 8.3pt;
+    line-height: 1.34;
+    color: #1e293b;
+    background: #ffffff;
+  }
+  .cover {
+    background: linear-gradient(135deg, #0b2239 0%, #1b4965 100%);
+    color: #ffffff;
+    padding: 15px 20px 13px 20px;
+    border-radius: 10px;
+    margin-bottom: 9px;
+  }
+  .cover .uni {
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: #93c5fd;
+  }
+  .cover h1 {
+    margin: 4px 0 4px 0;
+    font-size: 24pt;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+  }
+  .cover .tagline {
+    font-size: 10.2pt;
+    color: #e2e8f0;
+    margin-bottom: 10px;
+  }
+  .cover-meta {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px 18px;
+    background: rgba(255,255,255,0.1);
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-size: 8.2pt;
+  }
+  .cover-meta b { color: #6ee7b7; }
+  .pill-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 9px;
+  }
+  .pill {
+    font-size: 7.4pt;
+    font-weight: 700;
+    background: rgba(16,185,129,0.22);
+    border: 1px solid rgba(110,231,183,0.5);
+    color: #ecfdf5;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  h2 {
+    color: #0b2239;
+    font-size: 11.2pt;
+    margin: 9px 0 4px 0;
+    padding-bottom: 2px;
+    border-bottom: 2px solid #1b4965;
+    page-break-after: avoid;
+  }
+  h3 {
+    color: #1b4965;
+    font-size: 9.4pt;
+    margin: 8px 0 3px 0;
+    page-break-after: avoid;
+  }
+  p { margin: 3px 0 5px 0; }
+  ul, ol { margin: 3px 0 5px 0; padding-left: 16px; }
+  li { margin-bottom: 2px; }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 8px 0;
+    page-break-inside: avoid;
+  }
+  .kpi {
+    border: 1.5px solid #dbe3ed;
+    border-radius: 8px;
+    padding: 6px 8px;
+    text-align: center;
+    background: #f8fafc;
+  }
+  .kpi .num {
+    display: block;
+    font-size: 14.5pt;
+    font-weight: 800;
+    color: #0b2239;
+  }
+  .kpi.green .num { color: #059669; }
+  .kpi .lbl {
+    font-size: 7pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 5px 0 8px 0;
+    font-size: 7.9pt;
+    page-break-inside: avoid;
+  }
+  th {
+    background: #0b2239;
+    color: #ffffff;
+    text-align: left;
+    padding: 4.5px 7px;
+    font-size: 7.7pt;
+  }
+  td {
+    border: 1px solid #cbd5e1;
+    padding: 3.3px 6px;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 7.3pt;
+    line-height: 1.32;
+    padding: 7px 10px;
+    border-radius: 7px;
+    overflow: hidden;
+    margin: 4px 0 7px 0;
+    page-break-inside: avoid;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    page-break-inside: avoid;
+  }
+  .card {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    page-break-inside: avoid;
+  }
+  .card.pros {
+    border-color: #6ee7b7;
+    background: #ecfdf5;
+  }
+  .card.pros h3 { color: #065f46; margin-top: 0; }
+  .card.cons {
+    border-color: #fca5a5;
+    background: #fef2f2;
+  }
+  .card.cons h3 { color: #991b1b; margin-top: 0; }
+  .card.future {
+    border-color: #93c5fd;
+    background: #eff6ff;
+  }
+  .card.future h3 { color: #1e40af; margin-top: 0; }
+
+  .callout {
+    background: #eff6ff;
+    border-left: 4px solid #1b4965;
+    padding: 9px 12px;
+    border-radius: 0 7px 7px 0;
+    margin: 10px 0;
+    font-size: 9pt;
+    page-break-inside: avoid;
+  }
+  .svg-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 8px;
+    background: #f8fafc;
+    margin: 10px 0;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  .page-break { page-break-before: always; }
+  .footer-note {
+    margin-top: 16px;
+    padding-top: 8px;
+    border-top: 1px solid #cbd5e1;
+    font-size: 8pt;
+    color: #64748b;
+    display: flex;
+    justify-content: space-between;
+  }
+  code {
+    font-family: "Consolas", "Courier New", monospace;
+    background: #e2e8f0;
+    color: #0f172a;
+    padding: 0.5px 4px;
+    border-radius: 3px;
+    font-size: 8.5pt;
+  }
+  .ai-box {
+    background: #f8fafc;
+    border: 1.5px dashed #475569;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 8.5pt;
+    page-break-inside: avoid;
+  }
+</style>
+</head>
+<body>
+
+<!-- COVER HEADER -->
+<div class="cover">
+  <div class="uni">COMSATS University Islamabad &bull; Abbottabad Campus &bull; Dept. of Computer Science</div>
+  <h1>Mizan Compiler</h1>
+  <div class="tagline">Complete Project Guide, Architecture Walkthrough, Pros/Cons, Future Roadmap &amp; Viva Reference</div>
+  <div class="cover-meta">
+    <div><b>Course:</b> CSC441 &ndash; Compiler Construction (Lab)</div>
+    <div><b>Student:</b> Danial Talat (FA23-BCS-014)</div>
+    <div><b>Instructor:</b> Ms. Kainat Khalid</div>
+    <div><b>Tech Stack:</b> Java, JFlex 1.9.1, CUP 11b, JavaFX 21, Offline Web UI</div>
+    <div style="grid-column:span 2;"><b>GitHub:</b> https://github.com/DanialTalat/https-github.com-DanialTalat-mizan-compiler</div>
+  </div>
+  <div class="pill-strip">
+    <span class="pill">6 Compiler Phases</span>
+    <span class="pill">0 LALR(1) Conflicts</span>
+    <span class="pill">59/59 Tests Passed</span>
+    <span class="pill">Web IDE + JavaFX + CLI</span>
+    <span class="pill">100% Offline Ready</span>
+  </div>
+</div>
+
+<!-- SECTION 1 -->
+<h2>1. What Is Mizan &amp; What Does It Do?</h2>
+<p>
+  <strong>Mizan</strong> (meaning <em>&ldquo;balance&rdquo;</em>) is a complete, interactive <strong>6-phase compiler</strong> built for a compact, unambiguous
+  <strong>personal budgeting Domain-Specific Language (DSL)</strong>. Unlike minimal academic compilers that stop at syntax checking or printing
+  unoptimized Three-Address Code (TAC) on the command line, Mizan implements all six canonical compiler phases inside a clean, decoupled Java engine
+  and exposes every intermediate artifact through three interfaces:
+</p>
+<ul>
+  <li><strong>Interactive Web Workspace</strong> (<code>run-web.bat</code> &rarr; <code>http://localhost:8080</code>): Zero-dependency, 100% offline single-page IDE with dark/light theme, live syntax highlighting, zoomable SVG AST graph, TAC diff KPIs, budget preview chart, clickable error jumps, and printable HTML report export.</li>
+  <li><strong>Interactive JavaFX Desktop Workspace</strong> (<code>run.bat</code>): Matches the proposal&rsquo;s exact desktop specification with a 6-phase status bar, Token Table, AST TreeView, tabbed Semantic Tables, side-by-side TAC/Optimization view, Target Assembly panel, and Next/Previous demo stepping.</li>
+  <li><strong>Headless CLI Runner</strong> (<code>run-cli.bat</code>): Supports <code>--tokens</code>, <code>--ast</code>, <code>--tables</code>, <code>--tac</code>, <code>--opt</code>, <code>--asm</code>, and <code>--all</code> flags for automated testing and grading.</li>
+</ul>
+
+<div class="kpi-row">
+  <div class="kpi green"><span class="num">6</span><span class="lbl">Compiler Phases</span></div>
+  <div class="kpi green"><span class="num">0</span><span class="lbl">Parser Conflicts</span></div>
+  <div class="kpi green"><span class="num">59/59</span><span class="lbl">Tests Passed</span></div>
+  <div class="kpi"><span class="num">22.7%</span><span class="lbl">TAC Reduction (Fig 1)</span></div>
+</div>
+
+<!-- SECTION 2: PIPELINE DIAGRAM -->
+<h2>2. Complete Six-Phase Compilation Pipeline</h2>
+<div class="svg-box">
+  <svg width="700" height="118" viewBox="0 0 700 118" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+      </marker>
+    </defs>
+    <g font-family="Segoe UI, sans-serif" font-size="9.5" text-anchor="middle">
+      <rect x="6" y="18" width="96" height="62" rx="8" fill="#0b2239"/>
+      <text x="54" y="42" fill="#6ee7b7" font-weight="700">Phase 1</text>
+      <text x="54" y="56" fill="#fff" font-weight="600">Lexical</text>
+      <text x="54" y="70" fill="#cbd5e1" font-size="8">JFlex (50 DFA)</text>
+
+      <line x1="102" y1="49" x2="120" y2="49" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+      <rect x="122" y="18" width="96" height="62" rx="8" fill="#1b4965"/>
+      <text x="170" y="42" fill="#93c5fd" font-weight="700">Phase 2</text>
+      <text x="170" y="56" fill="#fff" font-weight="600">Syntax</text>
+      <text x="170" y="70" fill="#cbd5e1" font-size="8">CUP LALR(1)</text>
+
+      <line x1="218" y1="49" x2="236" y2="49" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+      <rect x="238" y="18" width="96" height="62" rx="8" fill="#1d4ed8"/>
+      <text x="286" y="42" fill="#bfdbfe" font-weight="700">Phase 3</text>
+      <text x="286" y="56" fill="#fff" font-weight="600">Semantic</text>
+      <text x="286" y="70" fill="#dbeafe" font-size="8">3 HashMaps</text>
+
+      <line x1="334" y1="49" x2="352" y2="49" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+      <rect x="354" y="18" width="96" height="62" rx="8" fill="#6d28d9"/>
+      <text x="402" y="42" fill="#ddd6fe" font-weight="700">Phase 4</text>
+      <text x="402" y="56" fill="#fff" font-weight="600">TAC Gen</text>
+      <text x="402" y="70" fill="#ede9fe" font-size="8">tN, LN, inline</text>
+
+      <line x1="450" y1="49" x2="468" y2="49" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+      <rect x="470" y="18" width="96" height="62" rx="8" fill="#047857"/>
+      <text x="518" y="42" fill="#a7f3d0" font-weight="700">Phase 5</text>
+      <text x="518" y="56" fill="#fff" font-weight="600">Optimizer</text>
+      <text x="518" y="70" fill="#d1fae5" font-size="8">5 Fixed-Pt Passes</text>
+
+      <line x1="566" y1="49" x2="584" y2="49" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+      <rect x="586" y="18" width="106" height="62" rx="8" fill="#b45309"/>
+      <text x="639" y="42" fill="#fde68a" font-weight="700">Phase 6</text>
+      <text x="639" y="56" fill="#fff" font-weight="600">Target Asm</text>
+      <text x="639" y="70" fill="#fef3c7" font-size="8">R1/R2 Pseudo-Asm</text>
+
+      <rect x="122" y="92" width="444" height="20" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+      <text x="344" y="105" fill="#991b1b" font-size="8.5" font-weight="700">Unified ErrorList: Any Lexical, Syntax, or Semantic error halts all downstream phases automatically</text>
+    </g>
+  </svg>
+</div>
+
+<table>
+  <tr><th style="width:18%">Phase</th><th style="width:24%">Key File</th><th>Responsibility</th></tr>
+  <tr><td><b>1. Lexical Analysis</b></td><td><code>Mizan.flex</code></td><td>Scans keywords, IDs, ints/floats, percent literals (<code>15%</code>&rarr;<code>0.15</code>), operators, comments; flags malformed <code>15 %</code> &amp; illegal characters without stopping.</td></tr>
+  <tr><td><b>2. Syntax Analysis</b></td><td><code>Mizan.cup</code></td><td>Validates LALR(1) grammar (24 terminals, 7 non-terminals, 29 productions, 77 states, <b>0 conflicts</b>), builds typed AST, recovers at <code>;</code>.</td></tr>
+  <tr><td><b>3. Semantic Analysis</b></td><td><code>SemanticAnalyzer.java</code></td><td>Maintains <b>SymbolTable</b>, <b>FunctionTable</b>, and <b>LimitTable</b>; checks duplicates, scope, type narrowing (<code>float&rarr;int</code>), div-by-zero, bounds, function order &amp; limits.</td></tr>
+  <tr><td><b>4. TAC Generation</b></td><td><code>TACGenerator.java</code></td><td>Emits structured Three-Address Code with sequential <code>tN</code> temporaries, <code>LN</code> labels, inline function expansion (single left-to-right arg eval), <code>total()</code> &amp; <code>warn</code> jumps.</td></tr>
+  <tr><td><b>5. Optimization</b></td><td><code>TACOptimizer.java</code></td><td>Multi-pass fixed-point optimizer: Constant Folding, Algebraic Simplification, Redundant Store Elimination, Copy/Temp Folding, and Dead Temp Removal.</td></tr>
+  <tr><td><b>6. Target CodeGen</b></td><td><code>TargetCodeGen.java</code></td><td>Lowers optimized TAC into register-based pseudo-assembly (<code>MOV</code>, <code>LOAD</code>, <code>STORE</code>, <code>ALLOC</code>, <code>ADD</code>, <code>SUB</code>, <code>MUL</code>, <code>DIV</code>, <code>CMPGT</code>, <code>JFALSE</code>, <code>CALL_WARN</code>).</td></tr>
+</table>
+
+<div class="callout">
+  <b>Bonus Web Workspace Modules (Zero Extra Dependencies):</b> <code>MizanWebServer.java</code> runs JDK&rsquo;s built-in <code>HttpServer</code> exposing <code>/api/health</code>, <code>/api/samples</code>, and <code>/api/compile</code>. After all 6 compiler phases pass, <code>BudgetSimulator.java</code> computes a live read-only preview of scalar values, array sums, and triggered spending warnings.
+</div>
+
+<!-- PAGE 2: SAMPLE WALKTHROUGH -->
+<div class="page-break"></div>
+<h2>3. Live Walkthrough: Figure 1 Monthly Budget Program</h2>
+<div class="grid-2">
+  <div>
+    <h3>Source Input (Mizan DSL)</h3>
+<pre>// Monthly budget written in Mizan
+func remainder(inc, exp) = inc - exp;
+
+float income = 80000;
+float rent = 25000;
+float food = 12000;
+float tax = income * 15%;
+float groceries[3] = {4000, 4500, 5200};
+groceries[0] = 4100;
+float groceryTotal = total(groceries);
+float expenses = rent + food + groceryTotal;
+float savings = remainder(income, expenses);
+limit food = 10000;
+warn food;</pre>
+  </div>
+  <div>
+    <h3>Phase 3 Tables &amp; Computed Preview</h3>
+    <table>
+      <tr><th>Metric</th><th>Verified Value</th></tr>
+      <tr><td>Compile Time (Web API)</td><td><code>30.15 ms</code></td></tr>
+      <tr><td>Tokens Emitted</td><td><code>90 tokens</code></td></tr>
+      <tr><td>Symbol Table Entries</td><td><code>8</code> (7 scalars + <code>groceries[3]</code>)</td></tr>
+      <tr><td>Function Table</td><td><code>remainder(inc, exp) = (inc - exp)</code></td></tr>
+      <tr><td>Limit Table</td><td><code>food &le; 10000</code></td></tr>
+      <tr><td>Budget Preview</td><td><code>tax=12000, groceryTotal=13800, expenses=50800, savings=29200</code></td></tr>
+      <tr><td>Warning Triggered</td><td style="color:#991b1b;font-weight:700;">ALERT: food (12000) &gt; limit (10000)</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div>
+    <h3>Phase 4: Raw TAC (22 instructions)</h3>
+<pre>income = 80000
+rent = 25000
+food = 12000
+t1 = income * 0.15
+tax = t1
+array groceries[3]
+groceries[0] = 4000
+groceries[1] = 4500
+groceries[2] = 5200
+groceries[0] = 4100
+t2 = groceries[0] + groceries[1]
+t3 = t2 + groceries[2]
+groceryTotal = t3
+t4 = rent + food
+t5 = t4 + groceryTotal
+expenses = t5
+t6 = income - expenses
+savings = t6
+t7 = food &gt; 10000
+ifFalse t7 goto L1
+warn food, 10000
+L1:</pre>
+  </div>
+  <div>
+    <h3>Phase 5: Optimized TAC (17 instr &bull; -22.7%)</h3>
+<pre>income = 80000
+rent = 25000
+food = 12000
+tax = income * 0.15       // folded t1
+array groceries[3]
+groceries[1] = 4500
+groceries[2] = 5200
+groceries[0] = 4100       // removed 4000 store
+t2 = groceries[0] + groceries[1]
+groceryTotal = t2 + groceries[2]  // folded t3
+t4 = rent + food
+expenses = t4 + groceryTotal      // folded t5
+savings = income - expenses       // folded t6
+t7 = food &gt; 10000
+ifFalse t7 goto L1
+warn food, 10000
+L1:</pre>
+    <h3>Phase 6: Target Pseudo-Assembly (Excerpt)</h3>
+<pre>ALLOC  groceries, 3
+...
+LOAD   R1, income
+LOAD   R2, expenses
+SUB    R1, R1, R2
+STORE  savings, R1
+LOAD   R1, food
+CMPGT  R1, R1, 10000
+JFALSE R1, L1
+CALL_WARN food, 10000
+L1:</pre>
+  </div>
+</div>
+
+<!-- SECTION 4: PROS & CONS -->
+<h2>4. Pros (Strengths) &amp; Cons (Limitations)</h2>
+<div class="grid-2">
+  <div class="card pros">
+    <h3>&#10003; Pros / Key Strengths</h3>
+    <ul>
+      <li><b>True End-to-End 6-Phase Compiler:</b> Goes beyond front-end parsing to cover TAC generation, multi-pass optimization, and register-based target assembly.</li>
+      <li><b>Mathematically Clean Grammar:</b> Exact LALR(1) grammar compiled with <b>0 shift/reduce</b> and <b>0 reduce/reduce conflicts</b>.</li>
+      <li><b>Decoupled Engine Architecture:</b> Compiler core has zero UI coupling &mdash; identically powers the Web IDE, JavaFX desktop app, CLI, and automated tests.</li>
+      <li><b>Triple Interface &amp; Viva Polish:</b> Offers JavaFX GUI, offline Web IDE (SVG AST graph, TAC diff KPIs, budget chart, printable HTML report export), and scriptable CLI flags.</li>
+      <li><b>Robust Error Handling &amp; Recovery:</b> Reports exact phase, line, column, and rule; semicolon recovery finds multiple errors in one pass and halts downstream stages cleanly.</li>
+      <li><b>100% Portable &amp; Offline:</b> All JARs (JFlex, CUP, JavaFX 21) are bundled in <code>lib/</code> with one-click <code>.bat</code>/<code>.sh</code> scripts &mdash; no internet or Maven required to rerun.</li>
+      <li><b>Verified Test Coverage:</b> <b>59/59 automated tests pass</b> covering Figure 1, T1&ndash;T9, BudgetSimulator, and the Web JSON API.</li>
+    </ul>
+  </div>
+  <div class="card cons">
+    <h3>&#9888; Cons / Deliberate Scope Boundaries</h3>
+    <ul>
+      <li><b>No Control Flow or Loops:</b> Deliberately excludes <code>if/else</code>, <code>for</code>, and <code>while</code> statements to keep the DSL unambiguous and concise.</li>
+      <li><b>No Recursion / Multi-Statement Functions:</b> Functions must be defined before use and limited to a single expression (no local variables or blocks).</li>
+      <li><b>Fixed-Size 1D Arrays Only:</b> Size restricted to <code>1..1000</code> with constant integer indexes only (no dynamic indexing like <code>arr[i]</code> or 2D arrays).</li>
+      <li><b>Pseudo-Assembly Target:</b> Outputs educational register-based pseudo-assembly rather than native x86-64/ARM binaries or JVM bytecode.</li>
+      <li><b>Simple Register Allocation:</b> Uses virtual registers (<code>R1, R2, R3...</code>) rather than graph-coloring or linear-scan spilling for fixed CPU register limits.</li>
+      <li><b>Dev-Grade Local Web Server:</b> JDK <code>HttpServer</code> is ideal for local demos and labs, not hardened for multi-user public internet hosting.</li>
+      <li><b>Windows-Bundled JavaFX Natives:</b> Bundled JavaFX JARs use Windows classifiers; Linux/macOS users use Web UI/CLI directly or Maven for native JavaFX.</li>
+      <li><b>No Unary Minus / Strings:</b> Lacks unary negative literals (<code>-50</code>), booleans, and string formatting/printing statements.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- SECTION 5: FUTURE IMPROVEMENTS -->
+<h2>5. Future Improvements &amp; Roadmap</h2>
+<div class="card future">
+  <h3>Recommended Enhancements (Version 2.0 Roadmap)</h3>
+  <table>
+    <tr><th style="width:24%">Area</th><th>Planned Improvement</th><th style="width:16%">Impact</th></tr>
+    <tr><td><b>Control Flow &amp; CFG</b></td><td>Add <code>if/else</code>, loops, and comparison operators (<code>&lt;, &lt;=, &gt;, ==, !=</code>) with Control-Flow Graph (CFG) basic-block visualization.</td><td>General-purpose power</td></tr>
+    <tr><td><b>Advanced Optimizer</b></td><td>Add Common Subexpression Elimination (CSE), constant propagation across variables, and liveness-based dead variable removal.</td><td>Deeper TAC savings</td></tr>
+    <tr><td><b>Real Codegen Backends</b></td><td>Emit JVM bytecode (Jasmin/ASM), WebAssembly (WASM), or LLVM IR, plus a step-by-step pseudo-assembly VM debugger showing live registers.</td><td>Real execution</td></tr>
+    <tr><td><b>Register Allocation</b></td><td>Implement graph-coloring / linear-scan register allocation with spill-to-memory support for a configurable register count (e.g., 4 registers).</td><td>Industry-grade backend</td></tr>
+    <tr><td><b>Budgeting DSL v2</b></td><td>Add multi-currency support (PKR/USD), built-in <code>avg()</code>/<code>min()</code>/<code>max()</code>, unary minus, CSV expense import, and recurring scenario comparisons.</td><td>Real-world usability</td></tr>
+    <tr><td><b>Tooling &amp; CI/CD</b></td><td>Add VS Code LSP extension, migrate tests to JUnit 5 with GitHub Actions CI, and cross-platform native packaging via <code>jpackage</code>.</td><td>Production polish</td></tr>
+  </table>
+</div>
+
+<!-- PAGE 3: TEST PLAN + HOW TO RUN + VIVA PREP -->
+<div class="page-break"></div>
+<h2>6. Automated Test Suite Summary (59 Passed, 0 Failed)</h2>
+<table>
+  <tr><th style="width:12%">Test ID</th><th style="width:42%">Coverage</th><th>Verified Outcome</th></tr>
+  <tr><td><b>Fig 1</b></td><td>Full monthly budget program end-to-end</td><td>Passes all 6 phases; 8 symbols; TAC 22&rarr;17; 37 asm instr; warning triggered</td></tr>
+  <tr><td><b>T1</b></td><td>Declarations, arithmetic, precedence, parentheses</td><td><code>*</code>/<code>/</code> bind tighter than <code>+</code>/<code>-</code>; parentheses override</td></tr>
+  <tr><td><b>T2</b></td><td>Inline functions, nested calls, complex arguments</td><td>No TAC for func defs; <code>base + extra</code> evaluated exactly once</td></tr>
+  <tr><td><b>T3</b></td><td>Percent literals (<code>15%</code> valid vs. <code>15 %</code> invalid)</td><td><code>15%</code>&rarr;<code>0.15</code>; spaced literal raises lexical error &amp; halts TAC</td></tr>
+  <tr><td><b>T4</b></td><td>Arrays, initializer, update, <code>total()</code>, bounds</td><td>Valid ops expand properly; OOB, length mismatch, size&gt;1000 &amp; bare arrays rejected</td></tr>
+  <tr><td><b>T5</b></td><td><code>limit</code> &amp; <code>warn</code> on scalars &amp; arrays</td><td>Jump-over-warn TAC generated; warn-without-limit &amp; duplicate limits rejected</td></tr>
+  <tr><td><b>T6</b></td><td>Semantic errors (undeclared, dup, <code>float&rarr;int</code>, div/0)</td><td>All 11 semantic violation checks reject cleanly and halt downstream phases</td></tr>
+  <tr><td><b>T7</b></td><td>Constant folding, algebraic identities, dead store</td><td><code>100*15%&rarr;15.0</code>, <code>base*1&rarr;base</code>, overwritten store removed</td></tr>
+  <tr><td><b>T8</b></td><td>Target pseudo-assembly lowering</td><td>Valid <code>MOV</code>, <code>LOAD</code>, <code>ADD</code>, <code>STORE</code>, <code>CMPGT</code>, <code>JFALSE</code>, <code>CALL_WARN</code></td></tr>
+  <tr><td><b>T9</b></td><td>Illegal char <code>@</code>, missing <code>;</code>, multi-error recovery</td><td>Both lexical &amp; syntax errors reported with accurate line numbers in one run</td></tr>
+  <tr><td><b>Web/Sim</b></td><td><code>BudgetSimulator</code> &amp; <code>MizanWebServer</code> JSON API</td><td>Computes <code>tax=12000</code>, <code>groceryTotal=13800</code>, <code>savings=29200</code> &amp; valid JSON</td></tr>
+</table>
+
+<h2>7. Quick Start: Running Mizan on Any PC</h2>
+<p>Only <b>JDK 17+</b> is required (verified on OpenJDK 24.0.1). All compiler JARs are bundled inside <code>lib/</code>.</p>
+<table>
+  <tr><th style="width:36%">Command (Windows)</th><th>What It Launches</th></tr>
+  <tr><td><code>run-web.bat</code></td><td>Interactive Offline Web Workspace at <code>http://localhost:8080</code> (pass port e.g. <code>run-web.bat 9090</code>)</td></tr>
+  <tr><td><code>run.bat</code></td><td>Interactive JavaFX Desktop Workspace (all 6 phase panels + Next/Prev demo controls)</td></tr>
+  <tr><td><code>run-cli.bat samples\monthly_budget.mizan --all</code></td><td>Headless CLI output (also supports <code>--tokens</code>, <code>--ast</code>, <code>--tables</code>, <code>--tac</code>, <code>--opt</code>, <code>--asm</code>)</td></tr>
+  <tr><td><code>run-tests.bat</code></td><td>Runs the full 59-assertion automated verification suite</td></tr>
+  <tr><td><code>build.bat</code></td><td>Regenerates JFlex lexer + CUP parser and recompiles Java sources &amp; tests from scratch</td></tr>
+</table>
+
+<h2>8. Quick Viva Q&amp;A Cheatsheet</h2>
+<table>
+  <tr><th style="width:34%">Likely Instructor Question</th><th>Concise Strong Answer</th></tr>
+  <tr><td>Why did you put keywords before <code>ID</code> in JFlex?</td><td>On equal-length match, JFlex picks the first rule listed; placing keywords first ensures <code>float</code> is tokenized as <code>FLOAT</code>, not <code>ID</code>.</td></tr>
+  <tr><td>Why are there zero LALR(1) conflicts?</td><td>Function calls are followed by <code>(</code>, array accesses by <code>[</code>, and variables by neither &mdash; 1 token of lookahead distinguishes every construct cleanly, plus explicit operator precedence resolves expressions.</td></tr>
+  <tr><td>How do you prevent recursion without a call graph?</td><td>A function body is validated <em>before</em> inserting that function into <code>FunctionTable</code>, so it can only call earlier-defined functions.</td></tr>
+  <tr><td>What happens on a semantic error?</td><td><code>SemanticAnalyzer</code> records it in the unified <code>ErrorList</code>; <code>MizanCompiler</code> marks Phases 4&ndash;6 <code>SKIPPED</code> so invalid code never generates TAC or assembly.</td></tr>
+  <tr><td>How does <code>warn food;</code> work in assembly?</td><td>It lowers to <code>CMPGT R1, R1, 10000</code>, then <code>JFALSE R1, L1</code>, skipping <code>CALL_WARN food, 10000</code> if the limit is not exceeded.</td></tr>
+  <tr><td>Why is the web UI real (not simulated in JS)?</td><td>Every compile sends source via <code>POST /api/compile</code> to <code>MizanWebServer</code>, which executes the actual Java JFlex + CUP + Semantic + TAC + Optimizer + CodeGen pipeline.</td></tr>
+</table>
+
+<h2>9. Companion AI Study &amp; Explainer Text Pack</h2>
+<div class="ai-box">
+  A plain-text companion file <b><code>docs/MIZAN_AI_EXPLAINER_CONTEXT.txt</code></b> is included in the project repository and ZIP archive.
+  Copy and paste it into any AI assistant and ask prompts such as:
+  <ul>
+    <li><em>&ldquo;Quiz me with 15 tough CSC441 viva questions based on Mizan and grade my answers.&rdquo;</em></li>
+    <li><em>&ldquo;Trace how <code>float tax = income * 15%;</code> flows through all 6 compiler phases.&rdquo;</em></li>
+    <li><em>&ldquo;Give me a 2-minute spoken presentation script to demo Mizan to Ms. Kainat Khalid.&rdquo;</em></li>
+    <li><em>&ldquo;Explain Constant Folding vs. Temp Folding vs. Redundant Store Elimination using Mizan&rsquo;s TAC.&rdquo;</em></li>
+  </ul>
+</div>
+
+<div class="footer-note">
+  <span>Danial Talat (FA23-BCS-014) &bull; CSC441 Compiler Construction</span>
+  <span>COMSATS University Islamabad, Abbottabad Campus</span>
+</div>
+</body>
+</html>

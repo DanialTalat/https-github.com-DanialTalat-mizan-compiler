@@ -1,0 +1,241 @@
+================================================================================
+MIZAN COMPILER — COMPLETE AI EXPLAINER & VIVA CONTEXT PACK
+(Copy and paste this entire text into any AI and ask it to explain any topic,
+ quiz you for your viva, or generate diagrams/examples.)
+================================================================================
+
+PROJECT IDENTITY
+- Name: Mizan (Arabic/Urdu word for "balance" / "scale")
+- Type: Full-Pipeline Interactive Compiler for a Personal Budgeting Domain-Specific Language (DSL)
+- Course: CSC441 - Compiler Construction (Laboratory)
+- University: COMSATS University Islamabad, Abbottabad Campus (Dept. of Computer Science)
+- Submitted by: Danial Talat (FA23-BCS-014)
+- Submitted to: Ms. Kainat Khalid
+- GitHub Repository: https://github.com/DanialTalat/https-github.com-DanialTalat-mizan-compiler
+- Tech Stack: Java (JDK 17+ / verified on OpenJDK 24.0.1), JFlex 1.9.1, Java CUP 11b (LALR(1)),
+  JavaFX 21.0.5 (desktop GUI), JDK HttpServer + Vanilla HTML/CSS/JS/SVG (offline web UI),
+  Maven optional, zero-dependency .bat/.sh build & run scripts.
+
+--------------------------------------------------------------------------------
+1. WHAT IS MIZAN AND WHAT DOES IT DO?
+--------------------------------------------------------------------------------
+Mizan is a complete, 6-phase educational compiler built for a compact, unambiguous
+personal budgeting DSL. Instead of stopping at parsing or CLI Three-Address Code
+(TAC) like minimal student compilers, Mizan implements ALL SIX canonical compiler
+phases end-to-end inside a completely decoupled Java engine, exposed through THREE
+interfaces:
+  1. Interactive Web Workspace (run-web.bat -> http://localhost:8080, 100% offline)
+  2. Interactive JavaFX Desktop Workspace (run.bat)
+  3. Headless CLI Runner (run-cli.bat <file.mizan> --tokens --ast --tables --tac --opt --asm --all)
+
+What users can write in Mizan:
+- Scalar variables: int, float (e.g., float income = 80000;)
+- Percent literals: digits immediately followed by % (e.g., 15% converts to float 0.15)
+- Arithmetic expressions: +, -, *, / (left-associative; * and / bind tighter than + and -) and ( )
+- Fixed-size 1D arrays (size 1 to 1000) with optional { ... } initializer lists & constant indexing
+- Built-in array summation: total(arrayName)
+- Single-expression, non-recursive user functions: func remainder(inc, exp) = inc - exp;
+- Spending limits & warnings: limit food = 10000; warn food;
+- Single-line comments: // comment
+
+Key Architectural Strength:
+All 6 compiler phases live independently of both JavaFX and the web server inside
+mizan.compiler.MizanCompiler, returning a structured CompilationResult snapshot.
+If ANY lexical, syntax, or semantic error occurs, all downstream phases are
+automatically marked SKIPPED and halted cleanly.
+
+--------------------------------------------------------------------------------
+2. ALL 6 COMPILER PHASES (HOW IT WORKS)
+--------------------------------------------------------------------------------
+
+PHASE 1: LEXICAL ANALYSIS (JFlex -> src/main/java/mizan/lexer/Mizan.flex)
+- Tool: JFlex 1.9.1 (56 NFA-derived DFA states minimized to 50 DFA states)
+- Skips whitespace and // single-line comments.
+- Places reserved keywords (int, float, func, limit, warn, total) BEFORE identifier
+  rule so keywords win on equal-length match (maximal munch).
+- Converts valid percent literals (e.g., 15% -> PERCENT_LIT, value 0.15 float).
+- Detects malformed percent literals with whitespace (e.g., "15 %") -> logs
+  PERCENT_LIT_FORMAT lexical error and skips.
+- Records every token's index, lexeme, type, 1-based line, 1-based column, and note.
+- Catches illegal characters (e.g., @, #, $) -> logs ILLEGAL_CHAR error and keeps scanning.
+
+PHASE 2: SYNTAX ANALYSIS (CUP LALR(1) -> src/main/java/mizan/parser/Mizan.cup)
+- Tool: Java CUP v0.11b (24 terminals, 7 non-terminals, 29 productions, 77 states)
+- Conflict Check: 0 errors, 0 warnings, 0 shift/reduce conflicts, 0 reduce/reduce conflicts!
+- Resolves function calls by '(', array elements by '[', and variables by neither using
+  1 token of LALR(1) lookahead.
+- Enforces precedence: left PLUS, MINUS; left MULT, DIV;
+- Builds a typed, printable Abstract Syntax Tree (AST) with concrete nodes:
+  ProgramNode, VarDeclNode, ArrayNode, ArrayAssignNode, FuncDefNode, LimitNode,
+  WarnNode, BinaryExprNode, NumberLiteralNode, PercentLiteralNode, VarRefNode,
+  ArrayAccessNode, FuncCallNode, TotalCallNode.
+- Error recovery: grammar includes `item -> error SEMICOLON`, resynchronizing at the
+  next ';' so multiple syntax errors are reported in a single compilation run.
+
+PHASE 3: SEMANTIC ANALYSIS (src/main/java/mizan/semantic/SemanticAnalyzer.java)
+- Uses THREE HashMap-backed tables (LinkedHashMap for deterministic display order):
+  1. SymbolTable:   name -> (type, scalar/array, size, line)
+  2. FunctionTable: name -> (parameter list, body AST, line)
+  3. LimitTable:    name -> (maxValue numeric constant, rawLexeme, isArray, line)
+- Enforces ALL checks:
+  * Undeclared variables, arrays, or functions
+  * Duplicate declarations (variables, arrays, functions, limits)
+  * Variable/function name clashes
+  * Type compatibility: int op int -> int; any float -> float; percent literal is always float;
+    widening int -> float allowed; narrowing float -> int is a semantic error (TYPE_MISMATCH)
+  * Constant division by zero (including folded constant expressions like 100 / (5 - 5))
+  * Function definition-before-use ordering (prevents recursion completely)
+  * Function body isolation: may reference only its own parameters, constants, and earlier functions
+    (never globals, arrays, or total())
+  * Duplicate parameter names & wrong argument count on call
+  * Compile-time array size (integer constant 1..1000) & bounds (0..size-1)
+  * Array initializer length must equal declared size
+  * Bare array names rejected outside total() or indexing
+  * total(x) requires a declared array
+  * limit name = value requires declared variable/array and at most one limit per name
+  * warn name requires an earlier limit for name
+
+PHASE 4: INTERMEDIATE CODE GENERATION - TAC (src/main/java/mizan/tac/TACGenerator.java)
+- Uses structured TACInstruction objects (kinds: ASSIGN_CONST, ASSIGN_COPY, BINOP,
+  ARRAY_DECL, ARRAY_STORE, CMP_GT, IF_FALSE_GOTO, WARN, LABEL).
+- Sequential temporaries (t1, t2, ...) and labels (L1, L2, ...).
+- Function definitions emit NO TAC; calls evaluate each argument once left-to-right
+  before expanding the body inline.
+- total(arr) expands to sequential additions over all elements.
+- warn emits conditional jump-over-warn:
+    t7 = food > 10000
+    ifFalse t7 goto L1
+    warn food, 10000
+    L1:
+
+PHASE 5: INTERMEDIATE CODE OPTIMIZATION (src/main/java/mizan/opt/TACOptimizer.java)
+- Multi-pass fixed-point optimizer (repeats up to 10 iterations until no change)
+  recording an OptimizationStep log (passName, before, after, description):
+  1. Constant Folding (e.g., 100 * 0.15 -> 15.0)
+  2. Algebraic Simplification (x+0, 0+x, x-0, x*1, 1*x, x/1, x*0, 0/c)
+  3. Redundant Store Elimination (removes overwritten store before any read/control-flow)
+  4. Copy Propagation & Temp Folding (t1 = a op b; x = t1 -> x = a op b)
+  5. Dead Temporary Removal (deletes unused tN assignments)
+
+PHASE 6: TARGET CODE GENERATION (src/main/java/mizan/codegen/TargetCodeGen.java)
+- Lowers optimized TAC into register-based pseudo-assembly using virtual registers
+  (R1, R2, R3, ...).
+- Keeps single-use temporaries live in registers across adjacent instructions to avoid
+  redundant STORE/LOAD spills!
+- Instructions emitted: MOV, LOAD, STORE, ALLOC, ADD, SUB, MUL, DIV, CMPGT,
+  JFALSE, CALL_WARN, and labels (L1:).
+
+BONUS WEB MODULE (src/main/java/mizan/web/)
+- MizanWebServer.java: JDK HttpServer serving /, /api/health, /api/samples, /api/compile.
+- BudgetSimulator.java: Read-only post-compilation evaluator displaying computed scalar
+  and array values, visual magnitude bars, and triggered spending limit warnings.
+- index.html: 100% offline single-page IDE (~52 KB, zero CDN links) with Dark/Light mode,
+  live syntax highlighting, red error-line highlighting, clickable diagnostics, token search
+  & filter chips, AST expandable tree + zoomable SVG graph, TAC diff KPI cards, syntax-colored
+  assembly + opcode counts + .asm download, Budget Preview, and Export Full HTML Report.
+
+--------------------------------------------------------------------------------
+3. SAMPLE WALKTHROUGH (FIGURE 1 MONTHLY BUDGET PROGRAM)
+--------------------------------------------------------------------------------
+Source:
+  // Monthly budget written in Mizan
+  func remainder(inc, exp) = inc - exp;
+  float income = 80000;
+  float rent = 25000;
+  float food = 12000;
+  float tax = income * 15%;
+  float groceries[3] = {4000, 4500, 5200};
+  groceries[0] = 4100;
+  float groceryTotal = total(groceries);
+  float expenses = rent + food + groceryTotal;
+  float savings = remainder(income, expenses);
+  limit food = 10000;
+  warn food;
+
+Verified Results:
+- Compile Time: ~30.15 ms (via web API)
+- Tokens: 90 tokens
+- AST: 12 statements under Program node
+- SymbolTable: 8 entries (income, rent, food, tax, groceries[3], groceryTotal, expenses, savings)
+- FunctionTable: remainder(inc, exp) = (inc - exp)
+- LimitTable: food <= 10000 (scalar)
+- Raw TAC (Phase 4): 22 instructions
+- Optimized TAC (Phase 5): 17 instructions (5 optimizations: 1 redundant store elim, 4 temp folds -> 22.7% reduction)
+- Target Pseudo-Assembly (Phase 6): 37 instructions, registers used: R1, R2
+- Budget Preview Output: tax = 12000, groceryTotal = 13800, expenses = 50800, savings = 29200,
+  WARNING: food (12000) EXCEEDS limit (10000) by 2000
+
+--------------------------------------------------------------------------------
+4. PROS (STRENGTHS)
+--------------------------------------------------------------------------------
+1. True Full 6-Phase Pipeline: Implements lexing, LALR(1) parsing, semantic analysis,
+   TAC generation, multi-pass optimization, and register-based target code generation.
+2. Zero Grammar Conflicts: CUP compiles cleanly with 0 shift/reduce and 0 reduce/reduce conflicts.
+3. Clean Decoupled Architecture: Core compiler has zero UI dependencies — powers JavaFX,
+   Web Workspace, CLI, and automated test suite identically.
+4. Triple Interface Experience: Desktop GUI (JavaFX), offline Web IDE (SVG AST graph,
+   TAC diff, KPIs, budget preview, HTML report export), and scriptable CLI flags.
+5. Strong Semantic & Error Handling: Unified diagnostics with exact phase, line, column,
+   and rule; semicolon recovery reports multiple errors in one run; halts downstream phases.
+6. Self-Contained & Portable: Bundles JFlex, CUP, and JavaFX 21 JARs in lib/ with one-click
+   Windows (.bat) and Linux/macOS (.sh) launchers; zero internet required after extraction.
+7. Verified Quality: 59/59 automated tests pass (Figure 1, T1-T9, BudgetSimulator, Web JSON).
+
+--------------------------------------------------------------------------------
+5. CONS (LIMITATIONS & DELIBERATE SCOPE BOUNDARIES)
+--------------------------------------------------------------------------------
+1. No Control Flow or Loops: Deliberately omits if/else, while/for loops, and switch
+   statements to keep the budgeting DSL compact and unambiguous.
+2. No Recursion or Multi-Statement Functions: Functions must be defined before use and
+   contain a single expression only (no local variables or blocks inside functions).
+3. Static Fixed-Size Arrays Only: 1D arrays limited to sizes 1..1000 with constant integer
+   indexes only (no dynamic indexing like arr[i], no 2D arrays).
+4. Pseudo-Assembly Target (Not Native Binary): Generates educational register-based
+   pseudo-assembly rather than x86-64/ARM machine code or JVM bytecode.
+5. No Full Register Allocation Algorithm: Uses a simple virtual register allocator
+   (R1, R2, R3...) instead of graph-coloring or linear-scan spilling for large programs.
+6. Localhost-Only Web Preview: JDK HttpServer is single-process/dev-grade for local demos,
+   not hardened for public internet hosting.
+7. Windows-Bundled JavaFX Natives: Bundled JavaFX JARs target Windows (win classifier);
+   Linux/macOS users run the CLI/Web UI out of the box or use Maven for native JavaFX.
+8. Limited Unary/String Support: No unary minus literals (e.g., -50), boolean variables,
+   or string formatting/printing statements.
+
+--------------------------------------------------------------------------------
+6. FUTURE IMPROVEMENTS
+--------------------------------------------------------------------------------
+1. Control Flow & Iteration: Add if/else blocks, for-each loops over arrays, and comparison
+   operators (<, <=, >, >=, ==, !=) with proper CFG basic blocks.
+2. Advanced Optimization Passes: Implement Common Subexpression Elimination (CSE),
+   loop-invariant code motion, dead-variable (live-variable) analysis, and full constant
+   propagation across variables (not just temporaries).
+3. Real Codegen Backends: Add JVM bytecode emission (ASM/Jasmin), WebAssembly (WASM), or
+   LLVM IR export alongside pseudo-assembly, plus a step-by-step pseudo-assembly VM debugger.
+4. Graph-Coloring Register Allocation: Track live ranges and emit spill/reload instructions
+   for a fixed target register budget.
+5. Richer Budgeting DSL Features: Multi-currency support (PKR/USD with conversion), recurring
+   monthly scenarios, built-in avg()/min()/max()/tax(), unary negative numbers, and CSV import.
+6. IDE & Developer Experience: Language Server Protocol (LSP) for VS Code, JUnit 5 migration
+   with GitHub Actions CI pipeline, and cross-platform JavaFX packaging.
+7. Enhanced Error Recovery & Suggestions: "Did you mean...?" Levenshtein identifier hints
+   and multi-statement AST repair even on missing semicolons.
+
+--------------------------------------------------------------------------------
+7. HOW TO RUN ON ANY PC
+--------------------------------------------------------------------------------
+Requirements: JDK 17+ (tested on OpenJDK 24.0.1). No Maven or internet required!
+- run-web.bat                              -> Launch Web UI (http://localhost:8080)
+- run.bat                                  -> Launch JavaFX Desktop Workspace
+- run-cli.bat samples\monthly_budget.mizan --all -> Full CLI output
+- run-tests.bat                            -> Run all 59 automated tests
+- build.bat                                -> Regenerate JFlex/CUP & recompile from scratch
+
+--------------------------------------------------------------------------------
+8. SUGGESTED PROMPTS TO ASK ANOTHER AI USING THIS CONTEXT
+--------------------------------------------------------------------------------
+- "Quiz me with 15 tough CSC441 viva questions based on this Mizan compiler and grade my answers."
+- "Explain Phase 2 (CUP LALR(1)) and why Mizan has zero shift/reduce conflicts in simple words."
+- "Trace how `float tax = income * 15%;` travels through all 6 phases of Mizan."
+- "Give me a 2-minute spoken presentation script to demo Mizan to my instructor Ms. Kainat Khalid."
+- "Explain the difference between Copy Propagation, Constant Folding, and Dead Code Removal using Mizan's TAC example."
+================================================================================
