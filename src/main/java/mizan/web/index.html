@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mizan — Interactive 6-Phase Compiler Workspace (CSC441)</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
+    --border: #dbe3ed;
+    --text: #0f172a;
+    --muted: #55657a;
+    --navy-1: #0b2239;
+    --navy-2: #1b4965;
+    --accent: #10b981;
+    --accent-dark: #059669;
+    --blue: #2563eb;
+    --purple: #7c3aed;
+    --amber: #d97706;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --red-border: #fecaca;
+    --green-bg: #ecfdf5;
+    --green-border: #a7f3d0;
+    --green-text: #065f46;
+    --amber-bg: #fffbeb;
+    --amber-border: #fde68a;
+    --amber-text: #92400e;
+    --code-bg: #0f172a;
+    --code-text: #e2e8f0;
+    --gutter-bg: #f1f5f9;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    --kw: #1d4ed8;
+    --num: #b45309;
+    --pct: #047857;
+    --cmt: #64748b;
+    --op: #6d28d9;
+    --delim: #475569;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --surface: #111827;
+    --surface-alt: #182234;
+    --border: #263349;
+    --text: #e5edf8;
+    --muted: #93a4bd;
+    --navy-1: #061321;
+    --navy-2: #0f2c44;
+    --red-bg: #3b1219;
+    --red-border: #7f1d1d;
+    --green-bg: #062c22;
+    --green-border: #065f46;
+    --green-text: #6ee7b7;
+    --amber-bg: #342209;
+    --amber-border: #78350f;
+    --amber-text: #fcd34d;
+    --code-bg: #070d18;
+    --code-text: #e2e8f0;
+    --gutter-bg: #0d1526;
+    --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    --kw: #60a5fa;
+    --num: #fbbf24;
+    --pct: #34d399;
+    --cmt: #64748b;
+    --op: #c084fc;
+    --delim: #94a3b8;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* Header */
+  header {
+    background: linear-gradient(120deg, var(--navy-1), var(--navy-2));
+    color: #fff;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    z-index: 10;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: auto;
+  }
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #10b981, #38bdf8);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 18px;
+    color: #062133;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .brand small {
+    display: block;
+    font-size: 11px;
+    color: #c7dcf0;
+  }
+
+  .hdr-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  select, .btn {
+    font-family: inherit;
+    font-size: 12.5px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: 0.15s ease;
+  }
+  .sample-select {
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.28);
+    padding: 6px 10px;
+    min-width: 215px;
+  }
+  .sample-select option {
+    background: #0f172a;
+    color: #fff;
+  }
+  .btn-ghost {
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.26);
+    padding: 6px 11px;
+    font-weight: 600;
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,0.24); }
+  .btn-compile {
+    background: var(--accent);
+    color: #042f2e;
+    border: none;
+    padding: 7px 16px;
+    font-weight: 800;
+    box-shadow: 0 2px 8px rgba(16,185,129,0.35);
+  }
+  .btn-compile:hover { background: #34d399; transform: translateY(-1px); }
+
+  /* Pipeline Bar */
+  .pipeline-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .phase-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 1.5px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+    transition: 0.15s;
+  }
+  .phase-pill.passed {
+    background: var(--green-bg);
+    border-color: var(--green-border);
+    color: var(--green-text);
+  }
+  .phase-pill.failed {
+    background: var(--red-bg);
+    border-color: var(--red-border);
+    color: var(--red);
+  }
+  .phase-pill.skipped {
+    background: var(--amber-bg);
+    border-color: var(--amber-border);
+    color: var(--amber-text);
+  }
+  .phase-pill.active {
+    box-shadow: 0 0 0 2.5px var(--navy-2);
+    transform: translateY(-1px);
+  }
+  .phase-arrow { color: var(--muted); font-size: 12px; font-weight: 700; }
+  .pipeline-spacer { flex: 1; }
+  .btn-nav {
+    background: var(--surface-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .btn-nav:hover:not(:disabled) { background: var(--border); }
+  .btn-nav:disabled { opacity: 0.4; cursor: default; }
+  .time-chip {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    padding: 4px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  /* Main Split Workspace */
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(340px, 38%) 1fr;
+    gap: 0;
+    min-height: 0;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    background: var(--surface);
+  }
+  .editor-panel {
+    border-right: 1px solid var(--border);
+  }
+  .panel-header {
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+    padding: 7px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .panel-header .spacer { flex: 1; }
+
+  /* Syntax-highlighted Code Editor */
+  .editor-wrap {
+    flex: 1;
+    display: flex;
+    position: relative;
+    overflow: hidden;
+    background: var(--surface);
+    min-height: 0;
+  }
+  .gutter {
+    width: 48px;
+    background: var(--gutter-bg);
+    border-right: 1px solid var(--border);
+    padding: 12px 6px;
+    text-align: right;
+    font-family: "Consolas", "JetBrains Mono", "Fira Code", monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--muted);
+    overflow: hidden;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .gutter .ln { padding-right: 4px; }
+  .gutter .ln.err-line {
+    background: var(--red-bg);
+    color: var(--red);
+    font-weight: 800;
+    border-radius: 3px;
+  }
+  .editor-layers {
+    flex: 1;
+    position: relative;
+    overflow: auto;
+    min-width: 0;
+  }
+  .editor-highlight, .editor-input {
+    margin: 0;
+    padding: 12px 14px;
+    font-family: "Consolas", "JetBrains Mono", "Fira Code", monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    tab-size: 4;
+    white-space: pre;
+    word-wrap: normal;
+    border: none;
+    outline: none;
+    width: max-content;
+    min-width: 100%;
+    min-height: 100%;
+  }
+  .editor-highlight {
+    pointer-events: none;
+    color: var(--text);
+  }
+  .editor-input {
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    color: transparent;
+    caret-color: var(--text);
+    resize: none;
+    overflow: hidden;
+  }
+  .editor-input::selection {
+    background: rgba(37, 99, 235, 0.25);
+  }
+  .tok-kw { color: var(--kw); font-weight: 700; }
+  .tok-num { color: var(--num); }
+  .tok-pct { color: var(--pct); font-weight: 700; }
+  .tok-badpct { color: var(--red); text-decoration: wavy underline var(--red); font-weight: 700; }
+  .tok-cmt { color: var(--cmt); font-style: italic; }
+  .tok-op { color: var(--op); font-weight: 600; }
+  .tok-delim { color: var(--delim); }
+  .hl-err-row {
+    display: inline-block;
+    min-width: 100%;
+    background: rgba(220, 38, 38, 0.14);
+    border-left: 3px solid var(--red);
+    margin-left: -14px;
+    padding-left: 11px;
+  }
+
+  /* Output Tabs */
+  .tabs-bar {
+    display: flex;
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+    padding: 0 8px;
+    gap: 2px;
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    border-bottom: 2.5px solid transparent;
+    padding: 9px 13px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--blue);
+    border-bottom-color: var(--blue);
+    background: var(--surface);
+  }
+  .tab-badge {
+    display: inline-block;
+    margin-left: 5px;
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--border);
+    color: var(--text);
+  }
+  .tab-badge.err {
+    background: var(--red);
+    color: #fff;
+  }
+  .tab-badge.ok {
+    background: var(--accent);
+    color: #042f2e;
+  }
+
+  .tab-content {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .tab-content.active { display: flex; }
+
+  .scroll-area {
+    flex: 1;
+    overflow: auto;
+    padding: 12px 14px;
+    min-height: 0;
+  }
+
+  /* Chips & KPI Cards */
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
+    align-items: center;
+  }
+  .chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .chip.active {
+    background: var(--blue);
+    color: #fff;
+    border-color: var(--blue);
+  }
+  .search-input {
+    font-family: inherit;
+    font-size: 12px;
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    min-width: 170px;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 12px;
+  }
+  .kpi label {
+    display: block;
+    font-size: 10.5px;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .kpi strong {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .kpi.green strong { color: var(--accent-dark); }
+  .kpi.red strong { color: var(--red); }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--surface-alt);
+    border-bottom: 2px solid var(--border);
+    text-align: left;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: var(--muted);
+    z-index: 2;
+  }
+  tbody td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tbody tr:hover { background: var(--surface-alt); }
+  .mono { font-family: "Consolas", "JetBrains Mono", monospace; }
+  .err-row-clickable { cursor: pointer; }
+  .err-row-clickable:hover { background: var(--red-bg) !important; }
+
+  .type-pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: "Consolas", monospace;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+  }
+  .tp-kw { color: var(--kw); }
+  .tp-pct { color: var(--pct); }
+  .tp-num { color: var(--num); }
+  .tp-op { color: var(--op); }
+  .tp-err { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+
+  /* Code Blocks (TAC & ASM) */
+  .split-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+    padding: 10px 14px;
+    overflow: hidden;
+  }
+  .code-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    overflow: hidden;
+    min-height: 0;
+    background: var(--code-bg);
+  }
+  .code-card-head {
+    background: #17243a;
+    color: #dbeafe;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .code-card-body {
+    flex: 1;
+    overflow: auto;
+    padding: 8px 0;
+    font-family: "Consolas", "JetBrains Mono", monospace;
+    font-size: 12.8px;
+    line-height: 1.58;
+    color: var(--code-text);
+  }
+  .cl {
+    display: flex;
+    padding: 0 12px;
+    white-space: pre;
+  }
+  .cl .cn {
+    width: 34px;
+    color: #64748b;
+    text-align: right;
+    padding-right: 12px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .cl.removed {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+    text-decoration: line-through;
+  }
+  .cl.added {
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+  }
+  .asm-op { color: #38bdf8; font-weight: 700; }
+  .asm-reg { color: #fbbf24; font-weight: 700; }
+  .asm-lbl { color: #c084fc; font-weight: 700; }
+  .asm-warn { color: #f87171; font-weight: 700; }
+
+  /* AST Tree & SVG Graph */
+  .ast-tree ul {
+    list-style: none;
+    padding-left: 20px;
+    margin: 2px 0;
+    border-left: 1px dashed var(--border);
+  }
+  .ast-tree > ul { padding-left: 4px; border-left: none; }
+  .ast-node-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    margin: 1px 0;
+    border-radius: 6px;
+    font-family: "Consolas", monospace;
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .ast-node-label:hover { background: var(--surface-alt); }
+  .ast-toggle {
+    display: inline-block;
+    width: 14px;
+    color: var(--muted);
+    font-size: 10px;
+    text-align: center;
+  }
+  .ast-svg-wrap {
+    flex: 1;
+    overflow: auto;
+    background: var(--surface-alt);
+    border-top: 1px solid var(--border);
+    padding: 12px;
+  }
+
+  /* Budget Preview */
+  .warn-card {
+    padding: 10px 14px;
+    border-radius: 9px;
+    margin-bottom: 8px;
+    border: 1.5px solid;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .warn-card.exceeded {
+    background: var(--red-bg);
+    border-color: var(--red-border);
+    color: var(--red);
+  }
+  .warn-card.ok {
+    background: var(--green-bg);
+    border-color: var(--green-border);
+    color: var(--green-text);
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 140px 1fr 90px;
+    gap: 10px;
+    align-items: center;
+    margin: 7px 0;
+    font-size: 12.5px;
+  }
+  .bar-track {
+    height: 14px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #1b4965, #10b981);
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+
+  .sub-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
+  }
+  .sub-tab-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-tab-btn.active {
+    background: var(--navy-2);
+    color: #fff;
+    border-color: var(--navy-2);
+  }
+
+  /* Footer Status Bar */
+  footer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 5px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  footer .status-ok { color: var(--green-text); font-weight: 700; }
+  footer .status-err { color: var(--red); font-weight: 700; }
+  footer .spacer { flex: 1; }
+
+  .empty-state {
+    padding: 28px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  @media (max-width: 980px) {
+    .workspace { grid-template-columns: 1fr; grid-template-rows: 38vh 1fr; }
+    .editor-panel { border-right: none; border-bottom: 1px solid var(--border); }
+    .split-2 { grid-template-columns: 1fr; overflow: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo">M</div>
+      <div>
+        <h1>Mizan Web Workspace</h1>
+        <small>Full-Pipeline 6-Phase Compiler &bull; CSC441 &bull; COMSATS University Islamabad, Abbottabad &bull; Danial Talat (FA23-BCS-014)</small>
+      </div>
+    </div>
+    <div class="hdr-controls">
+      <select id="sampleSelect" class="sample-select" title="Load a sample program">
+        <option value="">Load Sample Program...</option>
+      </select>
+      <input type="file" id="fileInput" accept=".mizan,.txt" hidden />
+      <button class="btn btn-ghost" onclick="document.getElementById('fileInput').click()">Open</button>
+      <button class="btn btn-ghost" onclick="downloadSource()">Save .mizan</button>
+      <button class="btn btn-ghost" onclick="exportReport()">Export Report</button>
+      <button class="btn btn-ghost" id="themeBtn" onclick="toggleTheme()" title="Toggle Light/Dark theme">Dark Mode</button>
+      <button class="btn btn-compile" onclick="compileCode()">&#9654; Compile (F5)</button>
+    </div>
+  </header>
+
+  <!-- 6-Phase Pipeline Bar -->
+  <div class="pipeline-bar">
+    <div id="pipelinePills" style="display:flex;align-items:center;gap:6px;"></div>
+    <div class="pipeline-spacer"></div>
+    <span class="time-chip" id="timeChip">0.00 ms</span>
+    <button class="btn btn-nav" id="prevBtn" onclick="stepPhase(-1)">&#9664; Previous</button>
+    <button class="btn btn-nav" id="nextBtn" onclick="stepPhase(1)">Next &#9654;</button>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left: Source Code Editor -->
+    <section class="panel editor-panel">
+      <div class="panel-header">
+        <span>Mizan Source Editor</span>
+        <span class="spacer"></span>
+        <button class="btn btn-nav" style="padding:3px 8px;font-size:11px;" onclick="copyText(editor.value, 'Source code copied')">Copy</button>
+        <button class="btn btn-nav" style="padding:3px 8px;font-size:11px;" onclick="clearEditor()">Clear</button>
+      </div>
+      <div class="editor-wrap">
+        <div class="gutter" id="gutter"></div>
+        <div class="editor-layers" id="editorScroll">
+          <pre class="editor-highlight" id="highlightLayer" aria-hidden="true"></pre>
+          <textarea class="editor-input" id="editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Connected Compiler Phase Output -->
+    <section class="panel">
+      <div class="tabs-bar" id="tabsBar">
+        <button class="tab-btn active" data-tab="tokens" onclick="switchTab('tokens')">1. Tokens <span class="tab-badge" id="bTokens">0</span></button>
+        <button class="tab-btn" data-tab="ast" onclick="switchTab('ast')">2. AST</button>
+        <button class="tab-btn" data-tab="semantic" onclick="switchTab('semantic')">3. Semantic <span class="tab-badge" id="bSemantic">0</span></button>
+        <button class="tab-btn" data-tab="tac" onclick="switchTab('tac')">4–5. TAC &amp; Opt</button>
+        <button class="tab-btn" data-tab="asm" onclick="switchTab('asm')">6. Target Asm <span class="tab-badge" id="bAsm">0</span></button>
+        <button class="tab-btn" data-tab="budget" onclick="switchTab('budget')">Budget Preview</button>
+        <button class="tab-btn" data-tab="diag" onclick="switchTab('diag')">Diagnostics <span class="tab-badge" id="bDiag">0</span></button>
+      </div>
+
+      <!-- Tab 1: Tokens -->
+      <div class="tab-content active" id="tab-tokens">
+        <div class="chip-row">
+          <input type="text" class="search-input" id="tokenSearch" placeholder="Search lexeme or type..." oninput="renderTokens()" />
+          <div id="tokenChips" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
+        </div>
+        <div class="scroll-area">
+          <table>
+            <thead><tr><th>#</th><th>Lexeme</th><th>Token Type</th><th>Line</th><th>Col</th><th>Value / Note</th></tr></thead>
+            <tbody id="tokenBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: AST -->
+      <div class="tab-content" id="tab-ast">
+        <div class="chip-row">
+          <button class="sub-tab-btn active" id="astTreeBtn" onclick="setAstMode('tree')">Expandable Tree</button>
+          <button class="sub-tab-btn" id="astGraphBtn" onclick="setAstMode('graph')">Visual SVG Graph</button>
+          <span style="flex:1"></span>
+          <button class="btn btn-nav" onclick="expandAllAst(true)">Expand All</button>
+          <button class="btn btn-nav" onclick="expandAllAst(false)">Collapse All</button>
+          <button class="btn btn-nav" onclick="zoomSvg(-0.15)">−</button>
+          <button class="btn btn-nav" onclick="zoomSvg(0.15)">+</button>
+        </div>
+        <div class="scroll-area ast-tree" id="astTreeView"></div>
+        <div class="ast-svg-wrap" id="astGraphView" style="display:none;"></div>
+      </div>
+
+      <!-- Tab 3: Semantic Tables -->
+      <div class="tab-content" id="tab-semantic">
+        <div class="sub-tabs">
+          <button class="sub-tab-btn active" data-sem="sym" onclick="switchSemTab('sym')">Symbol Table (<span id="cSym">0</span>)</button>
+          <button class="sub-tab-btn" data-sem="fn" onclick="switchSemTab('fn')">Function Table (<span id="cFn">0</span>)</button>
+          <button class="sub-tab-btn" data-sem="lim" onclick="switchSemTab('lim')">Limit Table (<span id="cLim">0</span>)</button>
+        </div>
+        <div class="scroll-area" id="semBody"></div>
+      </div>
+
+      <!-- Tab 4-5: TAC & Optimizer -->
+      <div class="tab-content" id="tab-tac">
+        <div class="kpi-grid" id="tacKpis"></div>
+        <div class="split-2">
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>Phase 4 — Raw TAC (Before Optimization)</span>
+              <span id="rawTacCount">0 instr</span>
+            </div>
+            <div class="code-card-body" id="rawTacBody"></div>
+          </div>
+          <div class="code-card">
+            <div class="code-card-head">
+              <span>Phase 5 — Optimized TAC (After Optimization)</span>
+              <span id="optTacCount">0 instr</span>
+            </div>
+            <div class="code-card-body" id="optTacBody"></div>
+          </div>
+        </div>
+        <div style="border-top:1px solid var(--border);max-height:175px;overflow:auto;padding:0 14px 10px 14px;">
+          <table id="optLogTable">
+            <thead><tr><th>Optimization Pass</th><th>Before</th><th>After</th><th>Reason</th></tr></thead>
+            <tbody id="optLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 6: Target Assembly -->
+      <div class="tab-content" id="tab-asm">
+        <div class="chip-row" id="asmSummary">
+          <span style="flex:1"></span>
+        </div>
+        <div class="scroll-area" style="padding:10px 14px;display:flex;flex-direction:column;">
+          <div class="code-card" style="flex:1;">
+            <div class="code-card-head">
+              <span>Phase 6 — Register-Based Target Pseudo-Assembly</span>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-ghost" style="padding:2px 8px;font-size:11px;" onclick="copyAsm()">Copy</button>
+                <button class="btn btn-ghost" style="padding:2px 8px;font-size:11px;" onclick="downloadAsm()">Download .asm</button>
+              </div>
+            </div>
+            <div class="code-card-body" id="asmBody"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 7: Budget Simulation Preview -->
+      <div class="tab-content" id="tab-budget">
+        <div class="scroll-area" id="budgetBody"></div>
+      </div>
+
+      <!-- Tab 8: Diagnostics -->
+      <div class="tab-content" id="tab-diag">
+        <div class="scroll-area">
+          <table>
+            <thead><tr><th>Phase</th><th>Line</th><th>Col</th><th>Rule</th><th>Message (click row to jump)</th></tr></thead>
+            <tbody id="diagBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Status Bar -->
+  <footer>
+    <span id="statusText">Ready.</span>
+    <span class="spacer"></span>
+    <span id="cursorPos">Ln 1, Col 1</span>
+    <span>&bull; Ctrl+Enter / F5 to Compile</span>
+  </footer>
+</div>
+
+<script>
+const KEYWORDS = new Set(["int", "float", "func", "limit", "warn", "total"]);
+const PHASE_TO_TAB = ["tokens", "ast", "semantic", "tac", "tac", "asm"];
+const HIGHLIGHT_RE = /(\/\/[^\n]*)|([0-9]+(?:\.[0-9]+)?[ \t]+%)|([0-9]+(?:\.[0-9]+)?%)|([0-9]+(?:\.[0-9]+)?)|([A-Za-z_][A-Za-z0-9_]*)|([+\-*/=])|([;,()\[\]{}])/g;
+
+let lastResult = null;
+let samplesList = [];
+let activePhase = 0;
+let activeSemSub = "sym";
+let activeTokenFilter = "ALL";
+let astMode = "tree";
+let svgZoom = 1.0;
+
+const editor = document.getElementById("editor");
+const highlightLayer = document.getElementById("highlightLayer");
+const gutter = document.getElementById("gutter");
+const editorScroll = document.getElementById("editorScroll");
+
+// Init theme
+if (localStorage.getItem("mizan_theme") === "dark") {
+  document.documentElement.setAttribute("data-theme", "dark");
+  document.getElementById("themeBtn").textContent = "Light Mode";
+}
+
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "light" : "dark");
+  document.getElementById("themeBtn").textContent = isDark ? "Dark Mode" : "Light Mode";
+  localStorage.setItem("mizan_theme", isDark ? "light" : "dark");
+  if (lastResult && lastResult.ast && astMode === "graph") renderAstGraph(lastResult.ast);
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function getErrorLines() {
+  const set = new Set();
+  if (lastResult && lastResult.errors) {
+    for (const e of lastResult.errors) {
+      if (e.line > 0) set.add(e.line);
+    }
+  }
+  return set;
+}
+
+function renderEditorOverlay() {
+  const src = editor.value;
+  const errLines = getErrorLines();
+  const lines = src.split("\n");
+
+  // Gutter
+  let gHtml = "";
+  for (let i = 1; i <= lines.length; i++) {
+    gHtml += `<div class="ln${errLines.has(i) ? " err-line" : ""}">${i}</div>`;
+  }
+  gutter.innerHTML = gHtml;
+
+  // Highlighted code per line
+  const highlightedLines = lines.map((line, idx) => {
+    let out = "";
+    let last = 0;
+    HIGHLIGHT_RE.lastIndex = 0;
+    let m;
+    while ((m = HIGHLIGHT_RE.exec(line)) !== null) {
+      if (m.index > last) out += esc(line.slice(last, m.index));
+      const tok = m[0];
+      if (m[1]) out += `<span class="tok-cmt">${esc(tok)}</span>`;
+      else if (m[2]) out += `<span class="tok-badpct">${esc(tok)}</span>`;
+      else if (m[3]) out += `<span class="tok-pct">${esc(tok)}</span>`;
+      else if (m[4]) out += `<span class="tok-num">${esc(tok)}</span>`;
+      else if (m[5]) out += KEYWORDS.has(tok) ? `<span class="tok-kw">${esc(tok)}</span>` : esc(tok);
+      else if (m[6]) out += `<span class="tok-op">${esc(tok)}</span>`;
+      else out += `<span class="tok-delim">${esc(tok)}</span>`;
+      last = m.index + tok.length;
+    }
+    if (last < line.length) out += esc(line.slice(last));
+    if (errLines.has(idx + 1)) {
+      return `<span class="hl-err-row">${out || " "}</span>`;
+    }
+    return out;
+  });
+  highlightLayer.innerHTML = highlightedLines.join("\n") + "\n";
+}
+
+editor.addEventListener("input", () => {
+  renderEditorOverlay();
+  updateCursor();
+});
+editor.addEventListener("click", updateCursor);
+editor.addEventListener("keyup", updateCursor);
+editorScroll.addEventListener("scroll", () => {
+  gutter.scrollTop = editorScroll.scrollTop;
+});
+editor.addEventListener("keydown", (e) => {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const s = editor.selectionStart, end = editor.selectionEnd;
+    editor.value = editor.value.substring(0, s) + "    " + editor.value.substring(end);
+    editor.selectionStart = editor.selectionEnd = s + 4;
+    renderEditorOverlay();
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && e.key === "Enter")) {
+    e.preventDefault();
+    compileCode();
+  }
+});
+
+function updateCursor() {
+  const pos = editor.selectionStart || 0;
+  const sub = editor.value.slice(0, pos).split("\n");
+  document.getElementById("cursorPos").textContent = `Ln ${sub.length}, Col ${sub[sub.length - 1].length + 1}`;
+}
+
+function jumpToLine(lineNo) {
+  const lines = editor.value.split("\n");
+  let offset = 0;
+  for (let i = 0; i < Math.min(lineNo - 1, lines.length - 1); i++) {
+    offset += lines[i].length + 1;
+  }
+  editor.focus();
+  editor.setSelectionRange(offset, offset + (lines[lineNo - 1] || "").length);
+  editorScroll.scrollTop = Math.max(0, (lineNo - 4) * 20);
+  updateCursor();
+}
+
+function clearEditor() {
+  editor.value = "";
+  renderEditorOverlay();
+  editor.focus();
+}
+
+async function loadSamples() {
+  try {
+    const res = await fetch("/api/samples");
+    samplesList = await res.json();
+    const sel = document.getElementById("sampleSelect");
+    samplesList.forEach((s, i) => {
+      const opt = document.createElement("option");
+      opt.value = i;
+      opt.textContent = s.name;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener("change", () => {
+      if (sel.value !== "") {
+        editor.value = samplesList[Number(sel.value)].code;
+        renderEditorOverlay();
+        compileCode();
+      }
+    });
+    if (samplesList.length > 0) {
+      sel.value = "0";
+      editor.value = samplesList[0].code;
+      renderEditorOverlay();
+      await compileCode();
+    }
+  } catch (err) {
+    setStatus("Failed to load samples: " + err.message, true);
+  }
+}
+
+async function compileCode() {
+  const src = editor.value;
+  setStatus("Compiling...", false);
+  try {
+    const res = await fetch("/api/compile", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain; charset=UTF-8" },
+      body: src
+    });
+    lastResult = await res.json();
+    activeTokenFilter = "ALL";
+    renderAll(lastResult);
+    renderEditorOverlay();
+  } catch (err) {
+    setStatus("Server error: " + err.message, true);
+  }
+}
+
+function renderAll(r) {
+  document.getElementById("timeChip").textContent = `${r.elapsedMs.toFixed(2)} ms`;
+  document.getElementById("bTokens").textContent = r.tokens.length;
+  document.getElementById("bSemantic").textContent = r.symbolTable.length + r.functionTable.length + r.limitTable.length;
+  document.getElementById("bAsm").textContent = r.targetAsm.length;
+
+  const diagBadge = document.getElementById("bDiag");
+  diagBadge.textContent = r.errors.length;
+  diagBadge.className = "tab-badge " + (r.errors.length > 0 ? "err" : "ok");
+
+  renderPipeline(r.phases);
+  renderTokenChips(r.tokenCounts);
+  renderTokens();
+  renderAst(r.ast);
+  renderSemantic(r);
+  renderTacAndOpt(r);
+  renderAsm(r);
+  renderBudget(r);
+  renderDiagnostics(r.errors);
+
+  if (r.success) {
+    setStatus(`All 6 phases passed in ${r.elapsedMs.toFixed(2)} ms (${r.rawTac.length} TAC -> ${r.optimizedTac.length} opt -> ${r.targetAsm.length} asm).`, false);
+    if (document.getElementById("tab-diag").classList.contains("active")) {
+      focusPhase(activePhase);
+    }
+  } else {
+    setStatus(`Compilation halted with ${r.errors.length} error(s). Downstream phases skipped.`, true);
+    switchTab("diag");
+    const firstFailed = r.phases.findIndex(p => p.status === "Failed");
+    if (firstFailed >= 0) activePhase = firstFailed;
+    updatePhaseActiveUI();
+  }
+}
+
+function renderPipeline(phases) {
+  const wrap = document.getElementById("pipelinePills");
+  wrap.innerHTML = "";
+  phases.forEach((p, i) => {
+    const pill = document.createElement("div");
+    pill.className = `phase-pill ${p.status.toLowerCase()}${i === activePhase ? " active" : ""}`;
+    pill.textContent = `${p.name}: ${p.status}`;
+    pill.onclick = () => focusPhase(i);
+    wrap.appendChild(pill);
+    if (i < phases.length - 1) {
+      const arrow = document.createElement("span");
+      arrow.className = "phase-arrow";
+      arrow.textContent = "→";
+      wrap.appendChild(arrow);
+    }
+  });
+  updateNavButtons();
+}
+
+function focusPhase(idx) {
+  activePhase = Math.max(0, Math.min(5, idx));
+  switchTab(PHASE_TO_TAB[activePhase]);
+  updatePhaseActiveUI();
+  updateNavButtons();
+}
+
+function stepPhase(delta) {
+  let next = activePhase + delta;
+  if (lastResult) {
+    while (next >= 0 && next < 6 && lastResult.phases[next].status === "Skipped") {
+      next += delta;
+    }
+  }
+  if (next >= 0 && next < 6) focusPhase(next);
+}
+
+function updatePhaseActiveUI() {
+  document.querySelectorAll("#pipelinePills .phase-pill").forEach((el, i) => {
+    el.classList.toggle("active", i === activePhase);
+  });
+}
+
+function updateNavButtons() {
+  document.getElementById("prevBtn").disabled = activePhase <= 0;
+  let canNext = false;
+  if (lastResult) {
+    for (let i = activePhase + 1; i < 6; i++) {
+      if (lastResult.phases[i].status !== "Skipped") { canNext = true; break; }
+    }
+  }
+  document.getElementById("nextBtn").disabled = !canNext;
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab-content").forEach(c => c.classList.toggle("active", c.id === `tab-${name}`));
+}
+
+/* Phase 1: Tokens */
+function renderTokenChips(counts) {
+  const wrap = document.getElementById("tokenChips");
+  const total = Object.values(counts || {}).reduce((a, b) => a + b, 0);
+  let html = `<span class="chip ${activeTokenFilter === "ALL" ? "active" : ""}" onclick="setTokenFilter('ALL')">ALL (${total})</span>`;
+  for (const [k, v] of Object.entries(counts || {})) {
+    html += `<span class="chip ${activeTokenFilter === k ? "active" : ""}" onclick="setTokenFilter('${k}')">${esc(k)} (${v})</span>`;
+  }
+  wrap.innerHTML = html;
+}
+function setTokenFilter(type) {
+  activeTokenFilter = type;
+  if (lastResult) renderTokenChips(lastResult.tokenCounts);
+  renderTokens();
+}
+function renderTokens() {
+  const tbody = document.getElementById("tokenBody");
+  if (!lastResult || !lastResult.tokens.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No tokens produced.</td></tr>`;
+    return;
+  }
+  const q = document.getElementById("tokenSearch").value.trim().toLowerCase();
+  const rows = lastResult.tokens.filter(t => {
+    if (activeTokenFilter !== "ALL" && t.type !== activeTokenFilter) return false;
+    if (q && !t.lexeme.toLowerCase().includes(q) && !t.type.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  tbody.innerHTML = rows.map(t => {
+    let cls = "";
+    if (KEYWORDS.has(t.lexeme)) cls = "tp-kw";
+    else if (t.type === "PERCENT_LIT") cls = "tp-pct";
+    else if (t.type === "NUMBER") cls = "tp-num";
+    else if (["PLUS","MINUS","MULT","DIV","ASSIGN"].includes(t.type)) cls = "tp-op";
+    return `<tr>
+      <td class="mono">${t.index}</td>
+      <td class="mono"><strong>${esc(t.lexeme)}</strong></td>
+      <td><span class="type-pill ${cls}">${esc(t.type)}</span></td>
+      <td class="mono">${t.line}</td>
+      <td class="mono">${t.column}</td>
+      <td class="mono" style="color:var(--muted)">${esc(t.value)}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="6" class="empty-state">No matching tokens.</td></tr>`;
+}
+
+/* Phase 2: AST Tree & SVG Graph */
+function setAstMode(mode) {
+  astMode = mode;
+  document.getElementById("astTreeBtn").classList.toggle("active", mode === "tree");
+  document.getElementById("astGraphBtn").classList.toggle("active", mode === "graph");
+  document.getElementById("astTreeView").style.display = mode === "tree" ? "block" : "none";
+  document.getElementById("astGraphView").style.display = mode === "graph" ? "block" : "none";
+  if (lastResult && lastResult.ast && mode === "graph") renderAstGraph(lastResult.ast);
+}
+
+function renderAst(root) {
+  const treeDiv = document.getElementById("astTreeView");
+  if (!root) {
+    treeDiv.innerHTML = `<div class="empty-state">No AST available.</div>`;
+    document.getElementById("astGraphView").innerHTML = `<div class="empty-state">No AST available.</div>`;
+    return;
+  }
+  treeDiv.innerHTML = `<ul>${buildAstHtml(root)}</ul>`;
+  if (astMode === "graph") renderAstGraph(root);
+}
+
+function buildAstHtml(node) {
+  const hasKids = node.children && node.children.length > 0;
+  const color = node.label.startsWith("Func") ? "var(--purple)"
+    : node.label.startsWith("VarDecl") || node.label.startsWith("Array") ? "var(--blue)"
+    : node.label.startsWith("BinaryOp") ? "var(--amber)"
+    : node.label.startsWith("Percent") ? "var(--pct)"
+    : node.label.startsWith("Limit") || node.label.startsWith("Warn") ? "var(--red)"
+    : "var(--text)";
+  let html = `<li><div class="ast-node-label" onclick="toggleAstLi(this)" style="color:${color}">
+    <span class="ast-toggle">${hasKids ? "▼" : "•"}</span><span>${esc(node.label)}</span></div>`;
+  if (hasKids) {
+    html += `<ul>${node.children.map(buildAstHtml).join("")}</ul>`;
+  }
+  html += `</li>`;
+  return html;
+}
+
+function toggleAstLi(el) {
+  const ul = el.nextElementSibling;
+  if (!ul) return;
+  const hidden = ul.style.display === "none";
+  ul.style.display = hidden ? "" : "none";
+  el.querySelector(".ast-toggle").textContent = hidden ? "▼" : "▶";
+}
+function expandAllAst(expand) {
+  document.querySelectorAll("#astTreeView li > ul").forEach(ul => {
+    ul.style.display = expand ? "" : "none";
+    const t = ul.previousElementSibling?.querySelector(".ast-toggle");
+    if (t) t.textContent = expand ? "▼" : "▶";
+  });
+}
+
+function zoomSvg(delta) {
+  svgZoom = Math.max(0.4, Math.min(2.2, svgZoom + delta));
+  const svg = document.querySelector("#astGraphView svg");
+  if (svg) svg.style.transform = `scale(${svgZoom})`;
+}
+
+function renderAstGraph(root) {
+  const wrap = document.getElementById("astGraphView");
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const nodeH = 34, gapX = 18, gapY = 58;
+  const nodes = [], edges = [];
+
+  function measure(n) {
+    const labelW = Math.max(88, n.label.length * 7.2 + 20);
+    if (!n.children || n.children.length === 0) {
+      n._w = labelW;
+      n._subW = labelW;
+      return n._subW;
+    }
+    let sum = 0;
+    n.children.forEach((c, idx) => {
+      sum += measure(c);
+      if (idx > 0) sum += gapX;
+    });
+    n._w = labelW;
+    n._subW = Math.max(labelW, sum);
+    return n._subW;
+  }
+
+  let maxY = 0;
+  function layout(n, leftX, depth) {
+    const cx = leftX + n._subW / 2;
+    const cy = 32 + depth * (nodeH + gapY);
+    if (cy > maxY) maxY = cy;
+    nodes.push({ x: cx, y: cy, w: n._w, h: nodeH, label: n.label });
+    if (n.children && n.children.length > 0) {
+      let curX = leftX + (n._subW - n.children.reduce((a, c, i) => a + c._subW + (i > 0 ? gapX : 0), 0)) / 2;
+      for (const c of n.children) {
+        const childCx = curX + c._subW / 2;
+        const childCy = 32 + (depth + 1) * (nodeH + gapY);
+        edges.push({ x1: cx, y1: cy + nodeH / 2, x2: childCx, y2: childCy - nodeH / 2 });
+        layout(c, curX, depth + 1);
+        curX += c._subW + gapX;
+      }
+    }
+  }
+
+  const totalW = Math.max(600, measure(root) + 40);
+  layout(root, 20, 0);
+  const totalH = maxY + 60;
+
+  const lineCol = isDark ? "#475569" : "#94a3b8";
+  const textCol = isDark ? "#f1f5f9" : "#0f172a";
+  const cardBg = isDark ? "#1e293b" : "#ffffff";
+
+  let svg = `<svg width="${totalW}" height="${totalH}" style="transform-origin:top left;transform:scale(${svgZoom});">`;
+  for (const e of edges) {
+    svg += `<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="${lineCol}" stroke-width="1.6"/>`;
+  }
+  for (const n of nodes) {
+    const stroke = n.label.startsWith("Program") ? "#0f2b46"
+      : n.label.startsWith("Func") ? "#7c3aed"
+      : n.label.startsWith("BinaryOp") ? "#d97706"
+      : n.label.startsWith("Percent") ? "#059669"
+      : n.label.startsWith("Limit") || n.label.startsWith("Warn") ? "#dc2626"
+      : "#2563eb";
+    svg += `<g>
+      <rect x="${n.x - n.w / 2}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="8"
+            fill="${cardBg}" stroke="${stroke}" stroke-width="1.8"/>
+      <text x="${n.x}" y="${n.y + 4}" text-anchor="middle" font-family="Consolas, monospace"
+            font-size="11.5" font-weight="600" fill="${textCol}">${esc(n.label)}</text>
+    </g>`;
+  }
+  svg += `</svg>`;
+  wrap.innerHTML = svg;
+}
+
+/* Phase 3: Semantic Tables */
+function switchSemTab(which) {
+  activeSemSub = which;
+  document.querySelectorAll("[data-sem]").forEach(b => b.classList.toggle("active", b.dataset.sem === which));
+  if (lastResult) renderSemantic(lastResult);
+}
+function renderSemantic(r) {
+  document.getElementById("cSym").textContent = r.symbolTable.length;
+  document.getElementById("cFn").textContent = r.functionTable.length;
+  document.getElementById("cLim").textContent = r.limitTable.length;
+  const body = document.getElementById("semBody");
+
+  if (activeSemSub === "sym") {
+    body.innerHTML = r.symbolTable.length === 0 ? `<div class="empty-state">Symbol table is empty.</div>`
+      : `<table><thead><tr><th>Identifier</th><th>Data Type</th><th>Kind / Size</th><th>Line</th></tr></thead><tbody>`
+        + r.symbolTable.map(e => `<tr><td class="mono"><strong>${esc(e.name)}</strong></td>
+            <td><span class="type-pill tp-kw">${esc(e.type)}</span></td>
+            <td class="mono">${esc(e.kind)}</td><td class="mono">${e.line}</td></tr>`).join("")
+        + `</tbody></table>`;
+  } else if (activeSemSub === "fn") {
+    body.innerHTML = r.functionTable.length === 0 ? `<div class="empty-state">No user functions declared.</div>`
+      : `<table><thead><tr><th>Function</th><th>Parameters</th><th>Body AST Expression</th><th>Line</th></tr></thead><tbody>`
+        + r.functionTable.map(e => `<tr><td class="mono"><strong>${esc(e.name)}</strong></td>
+            <td class="mono">${esc(e.params)}</td>
+            <td class="mono">${esc(e.body)}</td><td class="mono">${e.line}</td></tr>`).join("")
+        + `</tbody></table>`;
+  } else {
+    body.innerHTML = r.limitTable.length === 0 ? `<div class="empty-state">No spending limits declared.</div>`
+      : `<table><thead><tr><th>Target</th><th>Max Limit</th><th>Kind</th><th>Line</th></tr></thead><tbody>`
+        + r.limitTable.map(e => `<tr><td class="mono"><strong>${esc(e.target)}</strong></td>
+            <td class="mono">${esc(e.maxValue)}</td>
+            <td class="mono">${esc(e.kind)}</td><td class="mono">${e.line}</td></tr>`).join("")
+        + `</tbody></table>`;
+  }
+}
+
+/* Phases 4 & 5: TAC & Optimizer Diff */
+function renderTacAndOpt(r) {
+  const rawLen = r.rawTac.length;
+  const optLen = r.optimizedTac.length;
+  const saved = Math.max(0, rawLen - optLen);
+  const pct = rawLen > 0 ? ((saved / rawLen) * 100).toFixed(1) : "0.0";
+
+  document.getElementById("tacKpis").innerHTML = `
+    <div class="kpi"><label>Raw TAC (Phase 4)</label><strong>${rawLen}</strong></div>
+    <div class="kpi green"><label>Optimized TAC (Phase 5)</label><strong>${optLen}</strong></div>
+    <div class="kpi green"><label>Instructions Removed</label><strong>${saved}</strong></div>
+    <div class="kpi green"><label>Reduction %</label><strong>${pct}%</strong></div>
+    <div class="kpi"><label>Optimizations Applied</label><strong>${r.optimizationLog.length}</strong></div>
+  `;
+  document.getElementById("rawTacCount").textContent = `${rawLen} instr`;
+  document.getElementById("optTacCount").textContent = `${optLen} instr`;
+
+  const rawSet = new Set(r.rawTac.map(x => x.code));
+  const optSet = new Set(r.optimizedTac.map(x => x.code));
+
+  document.getElementById("rawTacBody").innerHTML = rawLen === 0
+    ? `<div class="empty-state">No TAC generated.</div>`
+    : r.rawTac.map(x => `<div class="cl${!optSet.has(x.code) ? " removed" : ""}"><span class="cn">${x.line}</span><span>${esc(x.code)}</span></div>`).join("");
+
+  document.getElementById("optTacBody").innerHTML = optLen === 0
+    ? `<div class="empty-state">No optimized TAC generated.</div>`
+    : r.optimizedTac.map(x => `<div class="cl${!rawSet.has(x.code) ? " added" : ""}"><span class="cn">${x.line}</span><span>${esc(x.code)}</span></div>`).join("");
+
+  document.getElementById("optLogBody").innerHTML = r.optimizationLog.length === 0
+    ? `<tr><td colspan="4" class="empty-state">No optimization passes needed.</td></tr>`
+    : r.optimizationLog.map(s => `<tr>
+        <td><span class="type-pill tp-pct">${esc(s.pass)}</span></td>
+        <td class="mono">${esc(s.before)}</td>
+        <td class="mono">${esc(s.after)}</td>
+        <td style="color:var(--muted)">${esc(s.reason)}</td>
+      </tr>`).join("");
+}
+
+/* Phase 6: Target Pseudo-Assembly */
+function renderAsm(r) {
+  const sum = document.getElementById("asmSummary");
+  let chips = `<span class="chip active">${r.targetAsm.length} instructions</span>`;
+  chips += `<span class="chip">Registers: ${r.registersUsed.length ? esc(r.registersUsed.join(", ")) : "none"}</span>`;
+  for (const [op, cnt] of Object.entries(r.opcodeCounts || {})) {
+    chips += `<span class="chip mono">${esc(op)}: ${cnt}</span>`;
+  }
+  sum.innerHTML = chips;
+
+  const body = document.getElementById("asmBody");
+  if (!r.targetAsm.length) {
+    body.innerHTML = `<div class="empty-state">No pseudo-assembly generated.</div>`;
+    return;
+  }
+  body.innerHTML = r.targetAsm.map(a => {
+    if (a.isLabel) {
+      return `<div class="cl"><span class="cn">${a.line}</span><span class="asm-lbl">${esc(a.opcode)}</span></div>`;
+    }
+    const opCls = a.opcode === "CALL_WARN" ? "asm-warn" : "asm-op";
+    const coloredOps = esc(a.operands).replace(/\b(R[0-9]+)\b/g, `<span class="asm-reg">$1</span>`);
+    return `<div class="cl"><span class="cn">${a.line}</span><span><span class="${opCls}">${esc(a.opcode.padEnd(9, " "))}</span>${coloredOps}</span></div>`;
+  }).join("");
+}
+
+/* Bonus: Live Budget Simulation Preview */
+function renderBudget(r) {
+  const div = document.getElementById("budgetBody");
+  if (!r.simulation) {
+    div.innerHTML = `<div class="empty-state">Fix compilation errors to see the live budget &amp; warning preview.</div>`;
+    return;
+  }
+  const { values, warnings } = r.simulation;
+  let html = `<h3 style="margin:0 0 8px 0;">Spending Limit Warnings (${warnings.length})</h3>`;
+  if (warnings.length === 0) {
+    html += `<div class="empty-state" style="padding:12px;border:1px dashed var(--border);border-radius:8px;margin-bottom:14px;">No <code>warn</code> statements in this program.</div>`;
+  } else {
+    html += warnings.map(w => `
+      <div class="warn-card ${w.exceeded ? "exceeded" : "ok"}">
+        <span>${w.exceeded ? "&#9888; ALERT" : "&#10003; OK"}</span>
+        <span>${esc(w.message)}</span>
+      </div>`).join("");
+  }
+
+  html += `<h3 style="margin:16px 0 8px 0;">Evaluated Budget Values</h3>`;
+  if (values.length === 0) {
+    html += `<div class="empty-state">No variables declared.</div>`;
+  } else {
+    const maxVal = Math.max(1, ...values.map(v => Math.abs(v.numeric)));
+    html += `<table style="margin-bottom:16px;"><thead><tr><th>Variable / Array</th><th>Kind</th><th>Computed Value</th></tr></thead><tbody>`
+      + values.map(v => `<tr><td class="mono"><strong>${esc(v.name)}</strong></td>
+          <td class="mono" style="color:var(--muted)">${esc(v.kind)}</td>
+          <td class="mono"><strong>${esc(v.value)}</strong></td></tr>`).join("")
+      + `</tbody></table>`;
+
+    html += `<h3 style="margin:10px 0 8px 0;">Visual Magnitude Comparison</h3>`;
+    html += values.map(v => {
+      const pct = Math.min(100, (Math.abs(v.numeric) / maxVal) * 100);
+      return `<div class="bar-row">
+        <div class="mono"><strong>${esc(v.name)}</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <div class="mono" style="text-align:right;">${esc(Number(v.numeric).toLocaleString())}</div>
+      </div>`;
+    }).join("");
+  }
+  div.innerHTML = html;
+}
+
+/* Diagnostics */
+function renderDiagnostics(errors) {
+  const tbody = document.getElementById("diagBody");
+  if (!errors || !errors.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="empty-state" style="color:var(--green-text);font-weight:700;">&#10003; No lexical, syntax, or semantic errors!</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = errors.map(e => `<tr class="err-row-clickable" onclick="jumpToLine(${e.line})">
+    <td><span class="type-pill tp-err">${esc(e.phase)}</span></td>
+    <td class="mono">${e.line}</td>
+    <td class="mono">${e.column}</td>
+    <td class="mono"><strong>${esc(e.rule)}</strong></td>
+    <td>${esc(e.message)}</td>
+  </tr>`).join("");
+}
+
+/* File / Export Helpers */
+document.getElementById("fileInput").addEventListener("change", (ev) => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    editor.value = reader.result;
+    renderEditorOverlay();
+    compileCode();
+  };
+  reader.readAsText(f);
+});
+
+function downloadBlob(name, content, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function downloadSource() { downloadBlob("budget.mizan", editor.value, "text/plain"); }
+function asmPlainText() { return (lastResult?.targetAsm || []).map(a => a.text).join("\n"); }
+function copyAsm() { copyText(asmPlainText(), "Pseudo-assembly copied"); }
+function downloadAsm() { downloadBlob("mizan_output.asm", asmPlainText(), "text/plain"); }
+
+function copyText(text, msg) {
+  navigator.clipboard?.writeText(text).then(() => setStatus(msg, false));
+}
+
+function exportReport() {
+  if (!lastResult) return;
+  const r = lastResult;
+  const rawTac = r.rawTac.map(x => x.code).join("\n");
+  const optTac = r.optimizedTac.map(x => x.code).join("\n");
+  const asm = asmPlainText();
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Mizan Compiler Report</title>
+  <style>body{font-family:Segoe UI,sans-serif;max-width:960px;margin:24px auto;color:#0f172a;}
+  h1,h2{color:#0f2b46;}pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto;}
+  table{width:100%;border-collapse:collapse;margin:10px 0;}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;font-size:12.5px;}</style></head><body>
+  <h1>Mizan 6-Phase Compiler Report</h1>
+  <p><strong>Course:</strong> CSC441 – Compiler Construction (COMSATS University Islamabad, Abbottabad Campus)<br>
+  <strong>Student:</strong> Danial Talat (FA23-BCS-014) &nbsp;|&nbsp; <strong>Status:</strong> ${r.success ? "PASSED" : "FAILED"} (${r.elapsedMs} ms)</p>
+  <h2>Source Program</h2><pre>${esc(editor.value)}</pre>
+  <h2>Phase 2: AST</h2><pre>${esc(r.astText)}</pre>
+  <h2>Phase 3: Symbol Table</h2><table><tr><th>Name</th><th>Type</th><th>Kind</th><th>Line</th></tr>
+  ${r.symbolTable.map(e => `<tr><td>${esc(e.name)}</td><td>${esc(e.type)}</td><td>${esc(e.kind)}</td><td>${e.line}</td></tr>`).join("")}</table>
+  <h2>Phase 4: Unoptimized TAC (${r.rawTac.length})</h2><pre>${esc(rawTac)}</pre>
+  <h2>Phase 5: Optimized TAC (${r.optimizedTac.length})</h2><pre>${esc(optTac)}</pre>
+  <h2>Phase 6: Target Pseudo-Assembly (${r.targetAsm.length})</h2><pre>${esc(asm)}</pre>
+  </body></html>`;
+  downloadBlob("Mizan_Compiler_Report.html", html, "text/html");
+  setStatus("Exported Mizan_Compiler_Report.html", false);
+}
+
+function setStatus(msg, isErr) {
+  const el = document.getElementById("statusText");
+  el.textContent = msg;
+  el.className = isErr ? "status-err" : "status-ok";
+}
+
+loadSamples();
+</script>
+</body>
+</html>

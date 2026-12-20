@@ -40,6 +40,7 @@ dir /s /b "%ROOT%\src\main\java\*.java" > "%ROOT%\build\sources.txt"
 if errorlevel 1 exit /b 1
 
 copy /y "%ROOT%\src\main\java\mizan\ui\mizan.css" "%ROOT%\build\classes\mizan\ui\mizan.css" >nul
+copy /y "%ROOT%\src\main\java\mizan\web\index.html" "%ROOT%\build\classes\mizan\web\index.html" >nul
 
 echo.
 echo [4/4] Compiling T1-T9 test suite...
@@ -49,9 +50,10 @@ if errorlevel 1 exit /b 1
 
 echo.
 echo [SUCCESS] Build completed!
-echo   Launch GUI : run.bat
-echo   Run CLI    : run-cli.bat samples\monthly_budget.mizan --all
-echo   Run Tests  : run-tests.bat
+echo   Launch Web UI  : run-web.bat
+echo   Launch JavaFX  : run.bat
+echo   Run CLI        : run-cli.bat samples\monthly_budget.mizan --all
+echo   Run Tests      : run-tests.bat
 exit /b 0
 
 :find_jdk

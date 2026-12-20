@@ -32,6 +32,7 @@ public class MizanTestRunner {
         testT7Optimization();
         testT8TargetCodeGen();
         testT9RecoveryAndLexErrors();
+        testBudgetSimulatorAndWebJson();
 
         System.out.println();
         System.out.printf("Results: %d passed, %d failed (total %d)%n", passed, failed, passed + failed);
@@ -249,6 +250,45 @@ public class MizanTestRunner {
                 r.getErrors().size() >= 3);
         check("T9 line numbers recorded (> 0)",
                 r.getErrors().getAll().stream().allMatch(e -> e.getLine() > 0));
+    }
+
+    private static void testBudgetSimulatorAndWebJson() {
+        String src = String.join("\n",
+                "func remainder(inc, exp) = inc - exp;",
+                "float income = 80000;",
+                "float rent = 25000;",
+                "float food = 12000;",
+                "float tax = income * 15%;",
+                "float groceries[3] = {4000, 4500, 5200};",
+                "groceries[0] = 4100;",
+                "float groceryTotal = total(groceries);",
+                "float expenses = rent + food + groceryTotal;",
+                "float savings = remainder(income, expenses);",
+                "limit food = 10000;",
+                "warn food;"
+        );
+        CompilationResult r = compiler.compile(src);
+        mizan.web.BudgetSimulator sim = new mizan.web.BudgetSimulator();
+        mizan.web.BudgetSimulator.SimulationResult sr =
+                sim.simulate(r.getAst(), r.getFunctionTable(), r.getLimitTable());
+        check("Sim computes 1 warning on food", sr.warnings.size() == 1);
+        check("Sim flags food (12000) exceeding limit (10000)", sr.warnings.get(0).exceeded);
+        double taxVal = sr.values.stream().filter(v -> "tax".equals(v.name)).findFirst().get().numericValue;
+        double gTot = sr.values.stream().filter(v -> "groceryTotal".equals(v.name)).findFirst().get().numericValue;
+        double sav = sr.values.stream().filter(v -> "savings".equals(v.name)).findFirst().get().numericValue;
+        check("Sim tax = 12000", Math.abs(taxVal - 12000.0) < 0.001);
+        check("Sim groceryTotal = 13800 (4100+4500+5200)", Math.abs(gTot - 13800.0) < 0.001);
+        check("Sim savings = 29200 (80000-50800)", Math.abs(sav - 29200.0) < 0.001);
+
+        try {
+            mizan.web.MizanWebServer ws = new mizan.web.MizanWebServer();
+            String json = ws.serializeResult(r, 1234L);
+            check("Web JSON contains phases, tokens, ast, simulation",
+                    json.contains("\"phases\":[") && json.contains("\"tokens\":[")
+                            && json.contains("\"ast\":{") && json.contains("\"simulation\":{"));
+        } catch (Exception ex) {
+            check("Web JSON serialization succeeded", false);
+        }
     }
 
     private static void check(String name, boolean condition) {

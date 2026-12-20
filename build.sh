@@ -20,6 +20,7 @@ CP="$ROOT/lib/java-cup-11b-runtime.jar:$ROOT/lib/javafx-base-21.0.5-win.jar:$ROO
 find "$ROOT/src/main/java" -name "*.java" > "$ROOT/build/sources.txt"
 javac --release 17 -cp "$CP" -d "$ROOT/build/classes" @"$ROOT/build/sources.txt"
 cp "$ROOT/src/main/java/mizan/ui/mizan.css" "$ROOT/build/classes/mizan/ui/mizan.css"
+cp "$ROOT/src/main/java/mizan/web/index.html" "$ROOT/build/classes/mizan/web/index.html"
 
 echo "[4/4] Compiling test suite..."
 find "$ROOT/src/test/java" -name "*.java" > "$ROOT/build/test-sources.txt"

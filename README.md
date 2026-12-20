@@ -30,12 +30,27 @@ All required JARs (JFlex 1.9.1, Java CUP 11b, JavaFX 21.0.5 Windows) are bundled
 build.bat
 ```
 
-### 2. Launch the Interactive JavaFX Workspace
+### 2. Launch the Interactive Web Workspace *(NEW — works 100% offline!)*
+```bat
+run-web.bat
+```
+Opens `http://localhost:8080` powered directly by the real 6-phase Java compiler via JDK's built-in `HttpServer` (zero extra dependencies!). Features:
+- Live syntax-highlighted editor with line numbers, red error-line highlighting, Open/Save `.mizan`, and Light/Dark theme toggle
+- Searchable & filterable Token Table with token-type distribution chips
+- Interactive **AST Expandable Tree** **and** zoomable **SVG Node-Link Graph**
+- Semantic Tables (`SymbolTable`, `FunctionTable`, `LimitTable`)
+- Side-by-side **Raw vs. Optimized TAC diff**, Reduction % KPI cards, and Transformation Log
+- Syntax-colored Target Pseudo-Assembly with opcode frequency bar & `.asm` download
+- **Live Budget & Limit Warning Preview** with visual bar chart
+- **Export Full Compiler Report** (printable HTML report of all 6 phases)
+- Clickable Diagnostics rows that jump straight to the offending line in the editor
+
+### 3. Launch the Interactive JavaFX Desktop Workspace
 ```bat
 run.bat
 ```
 
-### 3. Run the Headless CLI
+### 4. Run the Headless CLI
 ```bat
 run-cli.bat samples\monthly_budget.mizan --all
 run-cli.bat samples\monthly_budget.mizan --tokens
@@ -45,7 +60,7 @@ run-cli.bat samples\monthly_budget.mizan --tac --opt
 run-cli.bat samples\monthly_budget.mizan --asm
 ```
 
-### 4. Run the Automated Test Suite (T1–T9 + Figure 1)
+### 5. Run the Automated Test Suite (T1–T9 + Figure 1 + Web/Simulator)
 ```bat
 run-tests.bat
 ```
